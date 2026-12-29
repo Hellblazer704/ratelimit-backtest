@@ -137,7 +137,7 @@ describe('line splitting', () => {
 
   it('gives the same lines however the bytes are cut', async () => {
     await fc.assert(
-      fc.asyncProperty(fc.array(fc.string({ unit: 'grapheme', maxLength: 20 }).filter((s) => !/[\r\n]/.test(s)), { minLength: 1, maxLength: 10 }), fc.integer({ min: 1, max: 9 }), async (lines, size) => {
+      fc.asyncProperty(fc.array(fc.string({ unit: 'grapheme', maxLength: 20 }).filter((s) => s.isWellFormed() && !/[\r\n]/.test(s)), { minLength: 1, maxLength: 10 }), fc.integer({ min: 1, max: 9 }), async (lines, size) => {
         const bytes = Buffer.from(lines.map((l) => `${l}\n`).join(''));
         const chunks = Array.from({ length: Math.ceil(bytes.length / size) }, (_, i) => bytes.subarray(i * size, (i + 1) * size));
         expect(await split(chunks, 1000)).toEqual(lines);
