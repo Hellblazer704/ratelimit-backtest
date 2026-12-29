@@ -1,5 +1,6 @@
 import type { BacktestResult } from '../analyze/backtest.js';
 import type { SearchResult } from '../analyze/search.js';
+import { MAX_AGENTS } from '../sim/clients.js';
 import type { TrafficSummary } from '../sim/replay.js';
 
 /** What the reports say about how the numbers were made. */
@@ -29,6 +30,9 @@ export type RunDocument = Envelope & { command: 'run' } & BacktestResult;
 export type SearchDocument = Envelope & { command: 'search' } & SearchResult;
 export type ReportDocument = RunDocument | SearchDocument;
 
+/** User agents from one dominant address that suggest it is a proxy. */
+const PROXY_AGENTS = 5;
+
 export function trafficWarnings(t: TrafficSummary): string[] {
   const warnings: string[] = [];
   const bad = Object.values(t.parse.bad).reduce((a, b) => a + b, 0);
@@ -45,7 +49,13 @@ export function trafficWarnings(t: TrafficSummary): string[] {
   }
   if (t.coarse > 0) {
     warnings.push(
-      `${percent(t.coarse, t.requests)} of requests have timestamps coarser than a millisecond, so their exact order of arrival within a second is a guess. The timing range shows how much that matters.`,
+      `${percent(t.coarse, t.requests)} of requests have timestamps coarser than a millisecond, so their exact order of arrival within a second is a guess. The timing range shows how much the results move under other guesses; the truth can still fall outside it.`,
+    );
+  }
+  const top = t.busiestAddress;
+  if (top.agents >= PROXY_AGENTS && top.requests >= t.requests / 2) {
+    warnings.push(
+      `One address sent ${percent(top.requests, t.requests)} of all requests, with ${agentCount(top.agents)} user agents. The log may hold the address of a proxy or load balancer instead of the clients', and then a limit by address would be one shared limit for everyone. Log the forwarded client address (nginx: the realip module) before relying on these results.`,
     );
   }
   return warnings;
@@ -59,6 +69,8 @@ export function resultWarnings(result: BacktestResult): string[] {
   }
   return warnings;
 }
+
+export const agentCount = (agents: number): string => (agents >= MAX_AGENTS ? `${MAX_AGENTS.toLocaleString('en-US')}+` : agents.toLocaleString('en-US'));
 
 export function percent(part: number, whole: number): string {
   if (part === 0) return '0%';

@@ -1,7 +1,7 @@
 import type { LaneResult } from '../analyze/backtest.js';
 import type { Candidate } from '../analyze/search.js';
 import { formatDuration } from '../duration.js';
-import { percent, type ReportDocument, type RunDocument, type SearchDocument } from './document.js';
+import { agentCount, percent, type ReportDocument, type RunDocument, type SearchDocument } from './document.js';
 import { printable } from './safe.js';
 
 const n = (value: number): string => value.toLocaleString('en-US');
@@ -64,7 +64,7 @@ function laneLines(r: LaneResult): string[] {
         `${n(c.blocked)} of ${n(c.requests)}`,
         c.firstBlockedAt.slice(0, 19).replace('T', ' '),
         c.abusive ? `abusive (${c.reason})` : 'normal',
-        c.maybeShared ? `maybe shared: ${n(c.addressAgents)} user agents` : '',
+        c.maybeShared ? `maybe shared: ${agentCount(c.addressAgents)} user agents` : '',
       ]),
     ).map((line) => `  ${line}`),
   );

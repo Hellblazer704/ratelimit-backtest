@@ -29,8 +29,9 @@ describe('backtest', () => {
   ]);
 
   it('says who is blocked, and that the address may be shared', async () => {
-    const { results, population } = await run(office, ['sliding-log:limit=4,window=1m']);
+    const { results, population, traffic } = await run(office, ['sliding-log:limit=4,window=1m']);
     expect(population).toEqual({ clients: 7, addresses: 2, abusiveClients: 0, maybeSharedAddresses: 1 });
+    expect(traffic.busiestAddress).toEqual({ requests: 12, agents: 6 });
     const [r] = results;
     expect(r).toMatchObject({ requests: 13, allowed: 5, blocked: 8, delayed: 0, normal: { clients: 7, clientsBlocked: 6, requests: 13, requestsBlocked: 8 } });
     expect(r!.topClients).toHaveLength(6);

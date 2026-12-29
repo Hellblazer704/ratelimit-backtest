@@ -39,8 +39,8 @@ Reading the log:
   --duration FIELD:s   JSON field with the request's duration (:s or :ms). It is
                        subtracted from the time, for logs written when a request ends
   --reorder DURATION   How far out of order lines may be. Default: 60s
-  --placement MODE     Where requests fall within a coarse timestamp: random,
-                       spread or start. Default: random
+  --placement MODE     Where requests fall within a coarse timestamp: spread,
+                       random or start. Default: spread
   --seed N             Seed for random placement and retries. Default: 1
 
 Judging clients:
@@ -83,7 +83,7 @@ const FLAGS = {
   fields: { type: 'string' },
   duration: { type: 'string' },
   reorder: { type: 'string', default: '60s' },
-  placement: { type: 'string', default: 'random' },
+  placement: { type: 'string', default: 'spread' },
   seed: { type: 'string', default: '1' },
   labels: { type: 'string' },
   'min-probes': { type: 'string', default: String(DEFAULT_ABUSE_RULES.minProbes) },

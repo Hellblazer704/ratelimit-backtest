@@ -3,11 +3,13 @@ import type { LogRecord } from '../parse/record.js';
 /**
  * Where to put requests inside a timestamp that is coarser than a millisecond:
  *
- * - "start": all at the first millisecond, the harshest reading within a second.
- * - "spread": evenly, in log order.
+ * - "spread": evenly, in log order. The default: it made the fewest wrong
+ *   decisions overall in docs/findings.md.
  * - "random": at random moments, kept in log order.
+ * - "start": all at the first millisecond. An extreme case, but not always the
+ *   strictest: a sliding log then sees every second as one clean window.
  */
-export const PLACEMENTS = ['random', 'spread', 'start'] as const;
+export const PLACEMENTS = ['spread', 'random', 'start'] as const;
 export type Placement = (typeof PLACEMENTS)[number];
 
 /** Times for records that share one timestamp, in non-decreasing order. */

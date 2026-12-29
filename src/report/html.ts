@@ -1,5 +1,5 @@
 import type { GroupImpact, LaneResult } from '../analyze/backtest.js';
-import { percent, type ReportDocument, type RunDocument, type SearchDocument } from './document.js';
+import { agentCount, percent, type ReportDocument, type RunDocument, type SearchDocument } from './document.js';
 import { escapeHtml, printable } from './safe.js';
 import { describeRetry, tradeoffRow } from './text.js';
 
@@ -86,7 +86,7 @@ function lane(r: LaneResult): string {
     `${n(c.blocked)} of ${n(c.requests)}`,
     e(c.firstBlockedAt.slice(0, 19).replace('T', ' ')),
     c.abusive ? `<span class="abusive">abusive (${e(c.reason)})</span>` : 'normal',
-    c.maybeShared ? `<span class="shared">maybe shared: ${n(c.addressAgents)} user agents</span>` : '',
+    c.maybeShared ? `<span class="shared">maybe shared: ${agentCount(c.addressAgents)} user agents</span>` : '',
   ]);
   const keys = r.topKeys.map((k) => [`<code>${e(k.key)}</code>`, n(k.blocked), n(k.clientsAffected), n(k.normalClientsAffected)]);
   return `${heading}

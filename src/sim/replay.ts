@@ -20,6 +20,8 @@ export interface TrafficSummary {
   coarse: number;
   firstTime: number;
   lastTime: number;
+  /** The address with the most requests, and how many user agents it used (counted up to MAX_AGENTS). */
+  busiestAddress: { requests: number; agents: number };
 }
 
 /** Records sharing one timestamp, in log order, with the client of each. */
@@ -28,7 +30,7 @@ export type GroupHandler = (records: readonly LogRecord[], clients: readonly Cli
 /** Reads the logs once, in time order, and hands over the records one timestamp at a time. */
 export async function replay(options: ReplayOptions, onGroup: GroupHandler): Promise<{ traffic: TrafficSummary; table: ClientTable }> {
   const table = new ClientTable(options.client);
-  const traffic: TrafficSummary = { parse: newParseStats(), order: newOrderStats(), requests: 0, coarse: 0, firstTime: 0, lastTime: 0 };
+  const traffic: TrafficSummary = { parse: newParseStats(), order: newOrderStats(), requests: 0, coarse: 0, firstTime: 0, lastTime: 0, busiestAddress: { requests: 0, agents: 0 } };
   let records: LogRecord[] = [];
   let clients: Client[] = [];
 
@@ -49,5 +51,8 @@ export async function replay(options: ReplayOptions, onGroup: GroupHandler): Pro
   for await (const batch of readLogs(options.files, options, traffic.parse)) for (const record of batch) reorderer.push(record);
   reorderer.flush();
   endGroup();
+  for (const { requests, agents } of table.addresses.values()) {
+    if (requests > traffic.busiestAddress.requests) traffic.busiestAddress = { requests, agents: agents.size };
+  }
   return { traffic, table };
 }

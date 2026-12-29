@@ -99,7 +99,7 @@ export async function backtest(options: BacktestOptions): Promise<BacktestResult
     options.keys.flatMap((key) => options.policies.map((policy) => ({ key, lane: new Lane(policy, options.retry, seededRandom(seed)) })));
 
   const main: Tracked[] = lanes(options.seed).map((l) => ({ ...l, firstBlocked: new Map(), keys: new Map() }));
-  // The harshest placement, then random ones.
+  // Everything at the start of its second, then random placements.
   const variants = Array.from({ length: options.trials === 0 ? 0 : options.trials + 1 }, (_, i) => ({
     mode: (i === 0 ? 'start' : 'random') as Placement,
     random: seededRandom(options.seed + 1000 + i),

@@ -59,6 +59,13 @@ describe('command line', () => {
     expect([r!.topClients[0]!.ip, r!.topKeys[0]!.key]).toEqual(['address-1', 'address-1']);
   });
 
+  it('warns when one address seems to stand for everyone', () => {
+    const behindProxy = writeTemp('proxy.log', Array.from({ length: 20 }, (_, i) => jsonLine(T0 + i, '10.0.0.1', { user_agent: `ua${i % 8}` })));
+    const args = ['run', '--policy', 'fixed:limit=5,window=1m'];
+    expect(cli([...args, behindProxy]).out).toContain('One address sent 100% of all requests, with 8 user agents');
+    expect(cli([...args, log]).out).not.toContain('One address sent');
+  });
+
   it('reports retries as an assumption', () => {
     expect(cli(['run', '--policy', 'fixed:limit=2,window=1m', '--retries', '2', log]).out).toMatch(/an assumption\): 8 retries sent, 0 requests got through, 4 gave up/);
   });
