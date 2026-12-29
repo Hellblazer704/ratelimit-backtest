@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -90,6 +90,18 @@ async function withStack(id: string, services: Service[], options: ValidateOptio
   const runner = async (...args: string[]): Promise<void> => {
     await docker('run', '--rm', '--name', `${id}-runner`, '--network', id, '--memory', '512m', '--cpus', '1', '-v', `${id}:/shared`, '-v', `${files}:/app:ro`, options.nodeImage, 'node', '/app/dist/src/validate/runner.js', ...args);
   };
+  const steps = [
+    ['rm', '-f', ...names],
+    ['volume', 'rm', id],
+    ['network', 'rm', id],
+  ];
+  // Ctrl-C ends the program without running the finally block below.
+  const interrupted = (): void => {
+    const [program = 'docker', ...prefix] = options.docker;
+    for (const step of steps) spawnSync(program, [...prefix, ...step], { stdio: 'ignore' });
+    process.exit(130);
+  };
+  process.once('SIGINT', interrupted).once('SIGTERM', interrupted);
   try {
     await docker('volume', 'create', id);
     await docker('network', 'create', id);
@@ -107,9 +119,8 @@ async function withStack(id: string, services: Service[], options: ValidateOptio
     const logs = await docker('run', '--rm', '-v', `${id}:/shared:ro`, options.nodeImage, 'sh', '-c', 'grep -vE "excess|closed keepalive" /shared/error.log | tail -n 8').catch(() => '');
     throw new Error(`${(error as Error).message}\n${logs}`, { cause: error });
   } finally {
-    await docker('rm', '-f', ...names).catch(() => {});
-    await docker('volume', 'rm', id).catch(() => {});
-    await docker('network', 'rm', id).catch(() => {});
+    process.off('SIGINT', interrupted).off('SIGTERM', interrupted);
+    for (const step of steps) await docker(...step).catch(() => {});
   }
 }
 
