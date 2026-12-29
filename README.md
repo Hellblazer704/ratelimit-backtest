@@ -42,8 +42,8 @@ is checked against real nginx and real Redis, one decision at a time.
   that `rate=1r/m` really allows 0.96 requests a minute.
 - **Checked against the real programs.** On a controlled clock, all 645,000
   decisions match real nginx, Redis and the published `@upstash/ratelimit`
-  package. Against stock nginx on the ordinary clock, 9 of 22,435 differ, and a
-  1 ms gap between nginx's two clocks explains each one. The
+  package. Against stock nginx on the ordinary clock, 178 of 22,437 differ, and a
+  1 ms gap between nginx's two clocks is enough to explain each one. The
   [table is below](#benchmark-results), and `ratelimit-backtest validate` repeats it.
 - **A controlled clock for unmodified binaries.** A small preloaded library lets
   the test choose the exact millisecond at which nginx and Redis see each request.
@@ -287,13 +287,15 @@ The traffic is generated to land on window edges and bursts, with seeds 1 to 3.
 | Controlled | Redis scripts | gcra | 3 | 90,000 | 0% | 0% |
 | Controlled | `@upstash/ratelimit` | fixed | 2 | 30,000 | 0% | 0% |
 | Controlled | `@upstash/ratelimit` | sliding-counter | 3 | 45,000 | 0% | 0% |
-| **Ordinary** | **stock nginx** | nginx | 6 | 22,435 | **0.032%** | **0.112%** |
+| **Ordinary** | **stock nginx** | nginx | 6 | 22,437 | **0.71%** | **1.80%** |
 
 - **Controlled clock** means the unmodified nginx and Redis programs were told the time by
   the test, so both sides see each request at the same millisecond. It shows that the
   arithmetic is the same. It doesn't mean a backtest of your log is 100% right.
 - All 61,663 excess values that nginx logged there are equal to the engine's too.
-- **Ordinary clock** is stock nginx in real time. The Redis scripts were not compared this way.
+- **Ordinary clock** is stock nginx in real time. This figure moves between runs: in six runs of
+  10 to 25 seconds, 0.04% to 0.79% of decisions differed.
+  [Why](docs/findings.md#3-matching-nginx-and-redis). The Redis scripts were not compared this way.
 - The Redis rows are this project's own scripts, run twice: with the server's time and
   with the caller's.
 

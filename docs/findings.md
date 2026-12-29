@@ -106,13 +106,19 @@ sets before each request. With that, every one of 180,000 nginx decisions matche
 all 61,663 excess values it logged.
 
 **The ordinary clock.** Agreement under a controlled clock could hide a mistake in
-the control itself, so stock nginx was compared too. Between 0.04% and 0.12% of
-decisions differed in different runs. The cause: nginx decides on its monotonic clock and
+the control itself, so stock nginx was compared too. Between 0.04% and 0.79% of
+decisions differed in different runs, and what sets the figure for a given run wasn't pinned down. The cause: nginx decides on its monotonic clock and
 logs its wall clock, and the two can round to different milliseconds. To check that explanation,
 the test asks whether some shift of at most 1 ms per request makes the engine reproduce
 everything nginx logged, excess values included. In the published run it always did. An earlier run left one request unexplained, because
 the test had put two requests from the same millisecond in the order they were sent, not the
 order nginx logged them.
+
+One run failed this check. The laptop had slept and woke 24 seconds before that part began, and the
+system's time service logged "Forward time jump detected!" in the middle of it. 0.57% of decisions differed
+and 2 of 22,317 requests could not be explained by 1 ms. The controlled-clock part of the same run still
+matched completely. A corrected wall clock is the likely cause, because the engine only sees the wall clock
+and nginx doesn't use it to decide. A run on a system whose clock is being corrected isn't a fair test.
 
 **Redis key expiry goes both ways.** The first fixed-window script used INCR and
 PEXPIRE, the usual pattern, and disagreed with the engine in 2 of 24,000 decisions. Changing the
