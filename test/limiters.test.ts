@@ -88,8 +88,8 @@ const gaps = fc.array(fc.oneof(fc.constant(0), fc.integer({ min: 0, max: 300 }),
 const toTimes = (g: number[], start = 1_700_000_000_000): number[] => g.map((gap) => (start += gap));
 
 describe('properties', () => {
-  it('sliding log never allows more than the limit in any window', () => {
-    fc.assert(
+  it('sliding log never allows more than the limit in any window', async () => {
+    await fc.assert(
       fc.property(gaps, fc.integer({ min: 1, max: 8 }), (g, limit) => {
         const limiter = make(`sliding-log:limit=${limit},window=1s`);
         const allowed = toTimes(g).filter((t) => limiter.decide('k', t).outcome === 'allow');
@@ -98,8 +98,8 @@ describe('properties', () => {
     );
   });
 
-  it('sliding log agrees with a direct count of remembered requests', () => {
-    fc.assert(
+  it('sliding log agrees with a direct count of remembered requests', async () => {
+    await fc.assert(
       fc.property(gaps, fc.integer({ min: 1, max: 8 }), fc.constantFrom('allowed', 'all'), (g, limit, count) => {
         const limiter = make(`sliding-log:limit=${limit},window=1s,count=${count}`);
         const seen: number[] = [];
@@ -112,8 +112,8 @@ describe('properties', () => {
     );
   });
 
-  it('GCRA agrees with a token bucket when the interval is a whole number of milliseconds', () => {
-    fc.assert(
+  it('GCRA agrees with a token bucket when the interval is a whole number of milliseconds', async () => {
+    await fc.assert(
       fc.property(gaps, fc.integer({ min: 1, max: 6 }), (g, burst) => {
         const limiter = make(`gcra:limit=10,window=1s,burst=${burst}`);
         let tokens = burst * 100; // in units of a hundredth of a request; one is added each millisecond
@@ -129,8 +129,8 @@ describe('properties', () => {
     );
   });
 
-  it('nginx never lets more through than its burst plus its rate', () => {
-    fc.assert(
+  it('nginx never lets more through than its burst plus its rate', async () => {
+    await fc.assert(
       fc.property(gaps, fc.integer({ min: 1, max: 50 }), fc.integer({ min: 0, max: 10 }), (g, rate, burst) => {
         const limiter = make(`nginx:rate=${rate}r/s${burst ? `,burst=${burst}` : ''},nodelay`);
         const times = toTimes(g);
@@ -144,8 +144,8 @@ describe('properties', () => {
 
   it.each(['nginx:rate=5r/s,burst=3,nodelay', 'fixed:limit=3,window=1s,align=first', 'sliding-counter:limit=3,window=1s', 'sliding-log:limit=3,window=1s', 'gcra:limit=3,window=1s'])(
     '%s keeps keys apart',
-    (text) => {
-      fc.assert(
+    async (text) => {
+      await fc.assert(
         fc.property(fc.array(fc.tuple(fc.constantFrom('a', 'b'), fc.integer({ min: 0, max: 700 })), { maxLength: 200 }), (steps) => {
           const together = make(text);
           const alone = { a: make(text), b: make(text) };
