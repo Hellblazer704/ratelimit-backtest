@@ -27,7 +27,7 @@ export interface Envelope {
 }
 
 export type RunDocument = Envelope & { command: 'run' } & BacktestResult;
-export type SearchDocument = Envelope & { command: 'search' } & SearchResult;
+export type SearchDocument = Envelope & { command: 'search'; /** The suggestion as nginx configuration, when nginx can express it. */ nginxConfig?: string } & SearchResult;
 export type ReportDocument = RunDocument | SearchDocument;
 
 /** User agents from one dominant address that suggest it is a proxy. */
@@ -46,6 +46,9 @@ export function trafficWarnings(t: TrafficSummary): string[] {
       `${t.order.late} requests were logged too late for the reorder buffer and were moved forward in time (largest step back: ${Math.round(t.order.maxBackwardMs / 1000)}s). ` +
         `Check that the files are given oldest first, or raise --reorder.`,
     );
+  }
+  if (t.overflowRequests > 0) {
+    warnings.push(`${percent(t.overflowRequests, t.requests)} of requests came from clients beyond the --max-clients cap and were counted as one client, so client counts are too low.`);
   }
   if (t.coarse > 0) {
     warnings.push(
@@ -78,25 +81,4 @@ export function percent(part: number, whole: number): string {
   const value = (part / whole) * 100;
   if (part > 0 && value < 0.01) return '<0.01%';
   return `${value.toFixed(value < 1 ? 2 : 1)}%`;
-}
-
-/**
- * Replaces addresses and limiter keys with numbered names, for reports that
- * will be shared. User agents and file names stay.
- */
-export function anonymize(doc: RunDocument): RunDocument {
-  const names = new Map<string, string>();
-  const rename = (prefix: string, value: string): string => {
-    const id = `${prefix}\n${value}`;
-    if (!names.has(id)) names.set(id, `${prefix}-${names.size + 1}`);
-    return names.get(id)!;
-  };
-  return {
-    ...doc,
-    results: doc.results.map((r) => ({
-      ...r,
-      topClients: r.topClients.map((c) => ({ ...c, ip: rename('address', c.ip) })),
-      topKeys: r.topKeys.map((k) => ({ ...k, key: rename(r.key === 'ip' ? 'address' : 'key', k.key) })),
-    })),
-  };
 }

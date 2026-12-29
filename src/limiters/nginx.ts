@@ -11,7 +11,8 @@ export interface NginxOptions {
   delay: number;
 }
 
-interface Node {
+/** What nginx stores for each key. */
+export interface NginxNode {
   excess: number;
   last: number;
 }
@@ -33,7 +34,7 @@ export class NginxLimitReq implements Limiter {
   readonly rate: number;
   private readonly burst: number;
   private readonly delay: number;
-  private readonly nodes = new Map<string, Node>();
+  private readonly nodes = new Map<string, NginxNode>();
 
   constructor(options: NginxOptions) {
     this.rate = Math.floor((options.rate * 1000) / (options.per === 'm' ? 60 : 1));
@@ -54,7 +55,11 @@ export class NginxLimitReq implements Limiter {
     }
     this.nodes.delete(key);
     this.nodes.set(key, node);
+    return this.update(node, now);
+  }
 
+  /** Decides a request for a key that nginx already knows, and updates the key. */
+  update(node: NginxNode, now: number): Verdict {
     let ms = now - node.last;
     if (ms < -60_000) ms = 1;
     else if (ms < 0) ms = 0;

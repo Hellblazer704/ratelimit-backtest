@@ -2,10 +2,11 @@ import type { KeySpec } from '../keys.js';
 import type { LogRecord } from '../parse/record.js';
 import { formatPolicy, type Policy } from '../policy.js';
 import { seededRandom } from '../random.js';
-import type { Client, ClientTable } from '../sim/clients.js';
+import { OVERFLOW, type Client, type ClientTable } from '../sim/clients.js';
 import { Lane, type RetryModel, type RetryStats } from '../sim/lane.js';
 import { place, type Placement } from '../sim/placement.js';
 import { replay, type ReplayOptions, type TrafficSummary } from '../sim/replay.js';
+import { scoreClients, type Features } from './score.js';
 import { judge, type AbuseRules, type Judgement, type Label } from './abuse.js';
 
 export interface BacktestOptions extends ReplayOptions {
@@ -20,6 +21,8 @@ export interface BacktestOptions extends ReplayOptions {
   abuse: AbuseRules;
   /** Different user agents that make an address look shared. */
   sharedAgents: number;
+  /** Length of the list of unusual clients; zero leaves it out. */
+  unusual: number;
   /** Length of the "most blocked" lists. */
   top: number;
 }
@@ -52,6 +55,15 @@ export interface BlockedKey {
   normalClientsAffected: number;
 }
 
+/** A client whose behaviour stands out. For review only. */
+export interface UnusualClient {
+  ip: string;
+  userAgent: string;
+  requests: number;
+  score: number;
+  features: Features;
+}
+
 export interface Range {
   low: number;
   high: number;
@@ -79,6 +91,8 @@ export interface LaneResult {
 export interface BacktestResult {
   traffic: TrafficSummary;
   population: { clients: number; addresses: number; abusiveClients: number; maybeSharedAddresses: number };
+  /** Most unusual first, when asked for. Never used to judge anyone. */
+  unusual?: UnusualClient[] | undefined;
   results: LaneResult[];
 }
 
@@ -121,7 +135,10 @@ export async function backtest(options: BacktestOptions): Promise<BacktestResult
         if (tracked.lane.offer(id, values[i]!, times[i]!)?.outcome !== 'block') continue;
         if (!tracked.firstBlocked.has(id)) tracked.firstBlocked.set(id, times[i]!);
         let tally = tracked.keys.get(values[i]!);
-        if (!tally) tracked.keys.set(values[i]!, (tally = { blocked: 0, clients: new Set() }));
+        if (!tally) {
+          if (tracked.keys.size >= options.maxClients) continue;
+          tracked.keys.set(values[i]!, (tally = { blocked: 0, clients: new Set() }));
+        }
         tally.blocked++;
         tally.clients.add(id);
       }
@@ -148,6 +165,13 @@ export async function backtest(options: BacktestOptions): Promise<BacktestResult
       abusiveClients: verdicts.filter((v) => v.abusive).length,
       maybeSharedAddresses: [...table.addresses.values()].filter((a) => a.agents.size >= options.sharedAgents).length,
     },
+    ...(options.unusual > 0
+      ? {
+          unusual: scoreClients(table.clients.filter((c) => c.address.ip !== OVERFLOW))
+            .slice(0, options.unusual)
+            .map(({ client, score, features }) => ({ ip: client.address.ip, userAgent: client.userAgent, requests: client.requests, score, features })),
+        }
+      : {}),
     results: main.map((tracked, index) =>
       summarise(tracked, table, verdicts, maybeShared, options, traffic.coarse > 0 ? variants.map((v) => v.lanes[index]!.lane) : []),
     ),

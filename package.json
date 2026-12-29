@@ -17,8 +17,7 @@
   "files": [
     "dist/src",
     "redis",
-    "README.md",
-    "LICENSE"
+    "docker"
   ],
   "engines": {
     "node": ">=22"
@@ -29,14 +28,13 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
     "test": "npm run build && vitest run",
-    "prepack": "npm run clean && npm run build"
+    "prepare": "npm run build"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
     "@upstash/ratelimit": "^2.2.4",
     "eslint": "^10.17.0",
     "fast-check": "^5.0.1",
-    "ioredis": "^6.2.0",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.79.0",
     "vitest": "^5.1.2"

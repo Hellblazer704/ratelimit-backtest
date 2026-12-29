@@ -14,12 +14,13 @@ const base = {
   keys: [parseKey('ip')],
   placement: 'random',
   seed: 1,
+  maxClients: 1000,
   labels: [],
   abuse: DEFAULT_ABUSE_RULES,
 } as const;
 
 const run = (file: string, policies: string[], over: Partial<BacktestOptions> = {}) =>
-  backtest({ ...base, files: [file], policies: policies.map(parsePolicy), trials: 0, sharedAgents: 5, top: 10, ...over });
+  backtest({ ...base, files: [file], policies: policies.map(parsePolicy), trials: 0, sharedAgents: 5, unusual: 0, top: 10, ...over });
 
 describe('backtest', () => {
   // Six people behind one office address, two requests each, and one lone visitor.

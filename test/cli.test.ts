@@ -24,7 +24,7 @@ describe('safe output', () => {
 
   it('keeps log content out of the terminal and the HTML markup', () => {
     const html = tempPath('hostile.html');
-    const { code, out } = cli(['run', '--policy', 'fixed:limit=1,window=1m', '--key', 'ip', '--key', 'field:api_key', '--html', html, hostile]);
+    const { code, out } = cli(['run', '--policy', 'fixed:limit=1,window=1m', '--key', 'ip', '--key', 'field:api_key', '--show-addresses', '--unusual', '3', '--html', html, hostile]);
     expect(code).toBe(0);
      
     expect(out).not.toMatch(/[\u001b\u202e]/);
@@ -52,11 +52,19 @@ describe('command line', () => {
     expect(cli(['run', '--policy', 'fixed:limit=1,window=1m', '-'], fs.readFileSync(log, 'utf8')).out).toContain('6 requests');
   });
 
-  it('hides addresses and keys when asked', () => {
-    const { out } = cli(['run', '--policy', 'fixed:limit=2,window=1m', '--anonymize', '--json', '-', log]);
-    expect(out).not.toContain('198.51.100.4');
-    const [r] = (JSON.parse(out) as RunDocument).results;
-    expect([r!.topClients[0]!.ip, r!.topKeys[0]!.key]).toEqual(['address-1', 'address-1']);
+  it('hashes addresses and keys unless told not to', () => {
+    const names = (...extra: string[]): string[] => {
+      const { out } = cli(['run', '--policy', 'fixed:limit=2,window=1m', '--unusual', '5', '--json', '-', ...extra, log]);
+      expect(out.includes('198.51.100.4')).toBe(extra.includes('--show-addresses'));
+      const [r] = (JSON.parse(out) as RunDocument).results;
+      return [r!.topClients[0]!.ip, r!.topKeys[0]!.key];
+    };
+    const [client, key] = names();
+    expect(client).toMatch(/^addr-[0-9a-f]{10}$/);
+    expect(key).toBe(client);
+    expect(names()).not.toEqual([client, key]); // a new salt each time
+    expect(names('--salt', 's')).toEqual(names('--salt', 's'));
+    expect(names('--show-addresses')).toEqual(['198.51.100.4', '198.51.100.4']);
   });
 
   it('warns when one address seems to stand for everyone', () => {

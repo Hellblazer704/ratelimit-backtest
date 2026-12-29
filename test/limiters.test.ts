@@ -56,7 +56,7 @@ describe('nginx', () => {
 describe('windows', () => {
   it('aligns fixed windows to the epoch or to the first request', () => {
     expect(outcomes(make('fixed:limit=1,window=1s'), [900, 999, 1000])).toBe('aba');
-    expect(outcomes(make('fixed:limit=1,window=1s,align=first'), [900, 1000, 1899, 1900, 1901])).toBe('abbba');
+    expect(outcomes(make('fixed:limit=1,window=1s,align=first'), [900, 1000, 1899, 1900, 1901])).toBe('abbab');
   });
 
   it('weights the previous window by its overlap', () => {

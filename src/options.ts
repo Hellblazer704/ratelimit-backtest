@@ -10,6 +10,7 @@ import { parseFieldMap, type JsonOptions } from './parse/json.js';
 import type { LogFormat } from './parse/reader.js';
 import { parseAnyTime } from './parse/time.js';
 import { formatPolicy, parsePolicy, type Policy } from './policy.js';
+import type { ValidateOptions } from './validate/command.js';
 import { PLACEMENTS } from './sim/placement.js';
 
 export const HELP = `Replay past access logs against a rate limit and see who it would have blocked.
@@ -17,6 +18,13 @@ export const HELP = `Replay past access logs against a rate limit and see who it
 Usage:
   ratelimit-backtest run    --policy POLICY [options] LOG...
   ratelimit-backtest search [--policy POLICY] [options] LOG...
+  ratelimit-backtest export --policy POLICY [--key KEY]
+  ratelimit-backtest validate [options]
+
+run       shows who each policy would have blocked
+search    looks for the limit that stops most abuse while blocking few normal clients
+export    prints a policy as nginx configuration
+validate  compares this tool's limiters with real nginx and Redis, using Docker
 
 LOG is an nginx or Apache common/combined log, or JSON lines. Give rotated files
 oldest first. "-" reads standard input, and *.gz files are unpacked.
@@ -42,6 +50,7 @@ Reading the log:
   --placement MODE     Where requests fall within a coarse timestamp: spread,
                        random or start. Default: spread
   --seed N             Seed for random placement and retries. Default: 1
+  --max-clients N      Clients tracked one by one, to bound memory. Default: 1000000
 
 Judging clients:
   --labels FILE        Lines such as "abusive ip 203.0.113.0/24" or "normal ua Uptime"
@@ -54,7 +63,10 @@ run only:
   --top N              Rows in the most-blocked lists. Default: 10
   --retries N          Assume blocked clients retry up to N times. Default: off
   --retry-delay D      Wait before the first retry, doubling after. Default: 1s
-  --anonymize          Replace addresses and keys with numbered names in the output
+  --unusual N          Also list the N clients whose behaviour stands out, for review
+  --show-addresses     Print real addresses and keys. By default they are salted hashes
+  --salt TEXT          Salt for the hashes, to compare reports. Keep it secret.
+                       Default: random each time
   --fail-above SHARE   Exit with 1 if any policy blocks more than this share of
                        normal clients
 
@@ -62,9 +74,17 @@ search only:
   --max-normal SHARE   Normal clients that may be blocked. Default: 0.1%
   --train-until TIME   Choose on traffic before TIME, then check on the rest
 
+validate only:
+  --seeds N            Traffic seeds. Default: 3
+  --requests N         Requests per policy and seed. Default: 5000
+  --seconds N          Seconds on the ordinary clock; 0 skips it. Default: 20
+  --docker COMMAND     Default: docker. On Windows with Docker in WSL: "wsl docker"
+  --nginx-image IMAGE  Default: nginx:1.28-alpine
+  --redis-image IMAGE  Default: redis:8-alpine
+
 Output:
   --json FILE          Write JSON ("-" for standard output instead of the text)
-  --html FILE          Write a self-contained HTML report
+  --html FILE          Write a self-contained HTML report (run and search)
   -h, --help           Show this help
   --version            Show the version
 `;
@@ -93,7 +113,16 @@ const FLAGS = {
   top: { type: 'string' },
   retries: { type: 'string' },
   'retry-delay': { type: 'string' },
-  anonymize: { type: 'boolean' },
+  'max-clients': { type: 'string', default: '1000000' },
+  unusual: { type: 'string' },
+  'show-addresses': { type: 'boolean' },
+  salt: { type: 'string' },
+  seeds: { type: 'string' },
+  requests: { type: 'string' },
+  seconds: { type: 'string' },
+  docker: { type: 'string' },
+  'nginx-image': { type: 'string' },
+  'redis-image': { type: 'string' },
   'fail-above': { type: 'string' },
   'max-normal': { type: 'string' },
   'train-until': { type: 'string' },
@@ -103,8 +132,10 @@ const FLAGS = {
   version: { type: 'boolean' },
 } as const satisfies ParseArgsConfig['options'];
 
-const RUN_ONLY = ['trials', 'shared-agents', 'top', 'retries', 'retry-delay', 'anonymize', 'fail-above'] as const;
+const RUN_ONLY = ['trials', 'shared-agents', 'top', 'retries', 'retry-delay', 'unusual', 'show-addresses', 'salt', 'fail-above'] as const;
 const SEARCH_ONLY = ['max-normal', 'train-until'] as const;
+const VALIDATE_ONLY = ['seeds', 'requests', 'seconds', 'docker', 'nginx-image', 'redis-image'] as const;
+const COMMANDS = ['run', 'search', 'export', 'validate'] as const;
 
 export interface Output {
   json?: string;
@@ -114,8 +145,10 @@ export interface Output {
 export type Invocation =
   | { command: 'help' }
   | { command: 'version' }
-  | { command: 'run'; options: BacktestOptions; output: Output; anonymize: boolean; failAbove?: number }
-  | { command: 'search'; options: SearchOptions; output: Output };
+  | { command: 'run'; options: BacktestOptions; output: Output; showAddresses: boolean; salt?: string; failAbove?: number }
+  | { command: 'search'; options: SearchOptions; output: Output }
+  | { command: 'export'; policy: Policy; key: string }
+  | { command: 'validate'; options: ValidateOptions; json?: string };
 
 export function parseCommandLine(argv: readonly string[]): Invocation {
   const { values, positionals } = readFlags(argv);
@@ -123,11 +156,36 @@ export function parseCommandLine(argv: readonly string[]): Invocation {
   if (values.help || argv.length === 0) return { command: 'help' };
 
   const [command, ...files] = positionals;
-  if (command !== 'run' && command !== 'search') {
-    throw new UsageError(command === undefined ? 'give a command: run or search' : `unknown command "${command}"; expected run or search`);
-  }
-  for (const flag of command === 'run' ? SEARCH_ONLY : RUN_ONLY) {
-    if (values[flag] !== undefined) throw new UsageError(`--${flag} does not apply to "${command}"`);
+  const known = COMMANDS.find((c) => c === command);
+  if (!known) throw new UsageError(command === undefined ? `give a command: ${COMMANDS.join(', ')}` : `unknown command "${command}"; expected ${COMMANDS.join(', ')}`);
+  const refused = [
+    ...(known === 'run' ? [] : RUN_ONLY),
+    ...(known === 'search' ? [] : SEARCH_ONLY),
+    ...(known === 'validate' ? [] : VALIDATE_ONLY),
+    ...(known === 'export' ? (['json', 'html'] as const) : known === 'validate' ? (['policy', 'key', 'html'] as const) : []),
+  ];
+  for (const flag of refused) if (values[flag] !== undefined) throw new UsageError(`--${flag} does not apply to "${command}"`);
+
+  if (known === 'validate' || known === 'export') {
+    if (files.length > 0) throw new UsageError(`"${known}" reads no log files`);
+    if (known === 'export') {
+      const chosen = policies(values.policy ?? []);
+      if (chosen.length !== 1 || (values.key?.length ?? 1) !== 1) throw new UsageError('export needs exactly one --policy and at most one --key');
+      return { command: known, policy: chosen[0]!, key: parseKey(values.key?.[0] ?? 'ip').name };
+    }
+    return {
+      command: known,
+      ...(values.json === undefined ? {} : { json: values.json }),
+      options: {
+        seeds: integer('seeds', values.seeds ?? '3', 1, 100),
+        requests: integer('requests', values.requests ?? '5000', 100, 1_000_000),
+        seconds: integer('seconds', values.seconds ?? '20', 0, 3600),
+        docker: (values.docker ?? 'docker').split(' ').filter(Boolean),
+        nginxImage: values['nginx-image'] ?? 'nginx:1.28-alpine',
+        redisImage: values['redis-image'] ?? 'redis:8-alpine',
+        nodeImage: 'node:24-alpine',
+      },
+    };
   }
   if (files.length === 0) throw new UsageError('give at least one log file, or "-" for standard input');
 
@@ -146,6 +204,7 @@ export function parseCommandLine(argv: readonly string[]): Invocation {
     keys: unique(values.key ?? ['ip']).map(parseKey),
     placement: oneOf('placement', values.placement, PLACEMENTS),
     seed: integer('seed', values.seed, 0),
+    maxClients: integer('max-clients', values['max-clients'], 1),
     labels: values.labels === undefined ? [] : readLabels(values.labels),
     abuse,
   };
@@ -154,11 +213,11 @@ export function parseCommandLine(argv: readonly string[]): Invocation {
     ...(values.html === undefined ? {} : { html: values.html }),
   };
 
-  if (command === 'search') {
+  if (known === 'search') {
     const trainUntil = values['train-until'] === undefined ? undefined : parseAnyTime(values['train-until']);
     if (values['train-until'] !== undefined && !trainUntil) throw new UsageError(`--train-until: "${values['train-until']}" is not a time such as 2026-01-31T00:00:00Z`);
     return {
-      command,
+      command: known,
       output,
       options: {
         ...common,
@@ -169,19 +228,22 @@ export function parseCommandLine(argv: readonly string[]): Invocation {
     };
   }
 
+  if (values.salt !== undefined && values['show-addresses']) throw new UsageError('--salt has no effect with --show-addresses');
   if (!values.policy) throw new UsageError('give at least one --policy, for example --policy nginx:rate=10r/s,burst=20,nodelay');
   if (values['retry-delay'] !== undefined && values.retries === undefined) throw new UsageError('--retry-delay needs --retries');
   const retryDelay = parseDuration(values['retry-delay'] ?? '1s', '--retry-delay');
   return {
-    command,
+    command: known,
     output,
-    anonymize: values.anonymize ?? false,
+    showAddresses: values['show-addresses'] ?? false,
+    ...(values.salt === undefined ? {} : { salt: values.salt }),
     ...(values['fail-above'] === undefined ? {} : { failAbove: share('fail-above', values['fail-above']) }),
     options: {
       ...common,
       policies: policies(values.policy),
       trials: integer('trials', values.trials ?? '4', 0, 1000),
       sharedAgents: integer('shared-agents', values['shared-agents'] ?? '5', 2, 1000),
+      unusual: integer('unusual', values.unusual ?? '0', 0),
       top: integer('top', values.top ?? '10', 0),
       ...(values.retries === undefined ? {} : { retry: { attempts: integer('retries', values.retries, 1, 20), delayMs: retryDelay, jitter: 0.1 } }),
     },

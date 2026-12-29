@@ -6,7 +6,9 @@ export interface FixedWindowOptions {
   windowMs: number;
   /**
    * "epoch": windows start at multiples of the window length (the window number is part of the key).
-   * "first": a window starts at a key's first request (INCR, then PEXPIRE).
+   * "first": a window starts at a key's first request. Limiters that do this with
+   * INCR and PEXPIRE can differ from this one in the exact millisecond a window
+   * ends, where Redis itself may or may not have deleted the key.
    */
   align: 'epoch' | 'first';
 }
@@ -37,9 +39,7 @@ export class FixedWindow implements Limiter {
   }
 
   private expired(start: number, now: number): boolean {
-    const end = start + this.options.windowMs;
-    // Redis keeps a key alive during the millisecond it is due to expire in.
-    return this.options.align === 'epoch' ? now >= end : now > end;
+    return now >= start + this.options.windowMs;
   }
 }
 

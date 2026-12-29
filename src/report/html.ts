@@ -1,4 +1,4 @@
-import type { GroupImpact, LaneResult } from '../analyze/backtest.js';
+import type { GroupImpact, LaneResult, UnusualClient } from '../analyze/backtest.js';
 import { agentCount, percent, type ReportDocument, type RunDocument, type SearchDocument } from './document.js';
 import { escapeHtml, printable } from './safe.js';
 import { describeRetry, tradeoffRow } from './text.js';
@@ -20,7 +20,7 @@ code { font: .92em ui-monospace, monospace; }
 .bar { height: .5rem; background: var(--soft); margin-top: .25rem; min-width: 7rem; } .bar i { display: block; height: 100%; background: var(--bar); }
 .bar.normal i { background: var(--bad); }
 .abusive { color: var(--bad); } .shared { color: var(--warn); }
-ul { padding-left: 1.2rem; }
+ul { padding-left: 1.2rem; } pre { overflow-x: auto; background: var(--soft); padding: .8rem; }
 `;
 
 /** A single file with no scripts and no outside requests; the policy in its head enforces that. */
@@ -65,7 +65,15 @@ function runBody(doc: RunDocument): string {
   return `<p>${n(p.clients)} clients at ${n(p.addresses)} addresses. ${n(p.abusiveClients)} look abusive. ${n(p.maybeSharedAddresses)} addresses may be shared by several people.</p>
 ${table(['Policy', 'Key', 'Blocked requests', 'Delayed', 'Normal clients blocked', 'Abusive requests blocked'], rows)}
 ${ranged ? '<p><small>The second figure under blocked requests is the range over other ways of placing requests within their timestamps.</small></p>' : ''}
-${doc.results.map(lane).join('\n')}`;
+${doc.results.map(lane).join('\n')}
+${doc.unusual ? unusual(doc.unusual) : ''}`;
+}
+
+function unusual(clients: UnusualClient[]): string {
+  const rows = clients.map((c) => [`<code>${e(c.ip, 60)}</code>`, e(c.userAgent || '(none)'), n(c.requests), c.score.toFixed(1), c.features.rhythm.toFixed(2), c.features.pathMix.toFixed(2), percent(c.features.errorRate, 1)]);
+  return `<h2>Unusual clients, for review only</h2>
+<p>Ranked by how far their rhythm, path mix and error rate are from the typical client's. Unusual is not abusive, and nothing above uses this list.</p>
+${table(['Client', 'User agent', 'Requests', 'Score', 'Rhythm', 'Path mix', 'Errors'], rows, 1)}`;
 }
 
 function share(group: GroupImpact, part: 'clientsBlocked' | 'requestsBlocked', whole: 'clients' | 'requests', style: string): string {
@@ -105,8 +113,10 @@ function searchBody(doc: SearchDocument): string {
 ${say(best.test ? 'On the traffic used to choose it' : 'On this log', best.train)}${best.test ? say('On the later traffic it had not seen', best.test) : ''}`
     : `<h2>No suggestion</h2><p>${doc.abusiveClients === 0 ? 'No client was judged abusive. Supply labels to search.' : `No candidate blocked any abuse while touching at most ${budget}.`}</p>`;
   const rows = doc.candidates.filter((c) => c.bestTradeoff).map((c) => tradeoffRow(c).map((cell) => e(cell)));
+  const config = doc.nginxConfig ? `<pre><code>${escapeHtml(doc.nginxConfig)}</code></pre>` : '';
   return `<p>${n(doc.clients)} clients, ${n(doc.abusiveClients)} judged abusive. ${n(doc.candidates.length)} candidates tried.</p>
 ${verdict}
+${config}
 ${rows.length > 0 ? `<h2>Best trade-offs</h2>${table(['Policy', 'Key', 'Normal clients blocked', 'Abusive requests blocked', 'Within budget'], rows)}` : ''}`;
 }
 

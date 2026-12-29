@@ -14,7 +14,7 @@ it('remembers clients without keeping the log in memory', async () => {
   lines.length = 0;
   collect();
   const before = process.memoryUsage().heapUsed;
-  const { table } = await replay({ files: [file], format: 'auto', reorderMs: 1000, client: parseKey('ip+ua') }, () => {});
+  const { table } = await replay({ files: [file], format: 'auto', reorderMs: 1000, maxClients: 1000, client: parseKey('ip+ua') }, () => {});
   collect();
   expect(table.clients).toHaveLength(80);
   expect(process.memoryUsage().heapUsed - before).toBeLessThan(3_000_000);

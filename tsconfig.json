@@ -18,5 +18,5 @@
     "noUnusedParameters": true,
     "skipLibCheck": true
   },
-  "include": ["src", "verify", "test"]
+  "include": ["src", "studies", "test"]
 }

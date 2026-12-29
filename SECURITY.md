@@ -16,7 +16,7 @@ to them. These are security bugs:
 
 ## Handling reports safely
 
-Reports contain client addresses, user agents and any key you chose to limit by,
-such as an API key. Treat them like the logs themselves. `--anonymize` replaces
-addresses and keys with numbered names, but it keeps user agents and file names,
-and small samples may still identify people.
+Reports replace client addresses and limiter keys with salted hashes unless you
+pass `--show-addresses`. User agents and file names are not hidden, and small
+samples may still identify people. If you set `--salt`, keep it secret: with it,
+every IPv4 address can be tried in seconds.

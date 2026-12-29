@@ -7,8 +7,7 @@ Linux or WSL.
 npm ci
 npm run lint
 npm test                           # builds, then runs unit, property and command-line tests
-bash verify/verify.sh              # real nginx and Redis on a controlled clock
-bash verify/verify-realclock.sh    # stock nginx on the ordinary clock
+node dist/src/cli.js validate       # compares with real nginx and Redis
 ```
 
 ## Changing a limiter
@@ -19,7 +18,7 @@ A limiter must decide exactly as the real one does.
    which version in a comment.
 2. For a Redis limiter, change the script in `redis/` and the engine in
    `src/limiters/` together.
-3. Add the policy to `verify/cases.ts` and run `verify/verify.sh`. One mismatch
+3. Add the policy to `src/validate/cases.ts` and run `validate`. One mismatch
    is a failure. Don't add a tolerance; find the reason.
 
 ## Pull requests

@@ -5,12 +5,16 @@ import { backtest } from './analyze/backtest.js';
 import { search } from './analyze/search.js';
 import { UsageError } from './errors.js';
 import { HELP, parseCommandLine, type Invocation, type Output } from './options.js';
-import { anonymize, resultWarnings, trafficWarnings, type Envelope, type Method, type ReportDocument, type RunDocument } from './report/document.js';
+import { nginxSnippet } from './export.js';
+import { resultWarnings, trafficWarnings, type Envelope, type Method, type ReportDocument, type RunDocument } from './report/document.js';
 import { renderHtml } from './report/html.js';
 import { printable } from './report/safe.js';
-import { renderText } from './report/text.js';
+import { hashIdentities } from './report/identity.js';
+import { renderText, renderValidation } from './report/text.js';
+import { passed, validate } from './validate/command.js';
+import { parsePolicy } from './policy.js';
 
-/** Exit codes: 0 success, 1 --fail-above exceeded, 2 bad usage or unreadable input. */
+/** Exit codes: 0 success, 1 --fail-above exceeded or validation mismatch, 2 bad usage or unreadable input. */
 async function main(): Promise<number> {
   const invocation = parseCommandLine(process.argv.slice(2));
   switch (invocation.command) {
@@ -27,20 +31,42 @@ async function main(): Promise<number> {
         command: 'run',
         ...result,
       };
-      write(invocation.anonymize ? anonymize(full) : full, invocation.output);
+      write(invocation.showAddresses ? full : hashIdentities(full, invocation.salt), invocation.output);
       const { failAbove } = invocation;
       const failed = failAbove !== undefined && result.results.some((r) => r.normal.clientsBlocked > failAbove * r.normal.clients);
       return failed ? 1 : 0;
     }
     case 'search': {
       const result = await search(invocation.options);
-      write({ ...envelope(invocation, trafficWarnings(result.traffic)), command: 'search', ...result }, invocation.output);
+      const { best } = result;
+      const config = best && best.policy.startsWith('nginx:') ? tryExport(best.policy, best.key) : undefined;
+      write({ ...envelope(invocation, trafficWarnings(result.traffic)), command: 'search', ...(config ? { nginxConfig: config } : {}), ...result }, invocation.output);
       return 0;
+    }
+    case 'export':
+      process.stdout.write(nginxSnippet(invocation.policy, invocation.key));
+      return 0;
+    case 'validate': {
+      const doc = await validate(invocation.options, (line) => process.stderr.write(`${line}\n`));
+      const json = `${JSON.stringify(doc, null, 2)}\n`;
+      if (invocation.json !== undefined && invocation.json !== '-') save(invocation.json, json);
+      process.stdout.write(invocation.json === '-' ? json : renderValidation(doc));
+      return passed(doc) ? 0 : 1;
     }
   }
 }
 
-function envelope(invocation: Extract<Invocation, { options: unknown }>, warnings: string[]): Envelope {
+/** A key such as a JSON field has no nginx variable; the suggestion is still useful without the snippet. */
+function tryExport(policy: string, key: string): string | undefined {
+  try {
+    return nginxSnippet(parsePolicy(policy), key);
+  } catch (error) {
+    if (error instanceof UsageError) return undefined;
+    throw error;
+  }
+}
+
+function envelope(invocation: Extract<Invocation, { command: 'run' | 'search' }>, warnings: string[]): Envelope {
   const { options } = invocation;
   const method: Method = {
     client: options.client.name,

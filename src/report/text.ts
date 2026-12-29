@@ -1,13 +1,44 @@
-import type { LaneResult } from '../analyze/backtest.js';
+import type { LaneResult, UnusualClient } from '../analyze/backtest.js';
 import type { Candidate } from '../analyze/search.js';
 import { formatDuration } from '../duration.js';
 import { agentCount, percent, type ReportDocument, type RunDocument, type SearchDocument } from './document.js';
+import type { ValidateDocument } from '../validate/command.js';
 import { printable } from './safe.js';
 
 const n = (value: number): string => value.toLocaleString('en-US');
 
 export function renderText(doc: ReportDocument): string {
   const lines = doc.command === 'run' ? runLines(doc) : searchLines(doc);
+  return `${lines.join('\n')}\n`;
+}
+
+/** Mean and worst disagreement with the real limiters, per algorithm. */
+export function renderValidation(doc: ValidateDocument): string {
+  const { environment: v, settings: s } = doc;
+  const rate = (value: number): string => (value === 0 ? '0%' : `${(value * 100).toFixed(3)}%`);
+  const total = doc.results.reduce((sum, r) => sum + r.requests, 0);
+  const differ = doc.results.reduce((sum, r) => sum + r.mismatches, 0);
+  const excess = doc.results.filter((r) => r.target === 'nginx').reduce((sum, r) => ({ compared: sum.compared + r.excess!.compared, equal: sum.equal + r.excess!.equal }), { compared: 0, equal: 0 });
+  const ordinary = doc.results.filter((r) => r.unexplained !== undefined);
+  const lines = [
+    ...table(
+      ['Compared with', 'Algorithm', 'Policies', 'Decisions', 'Mean disagreement', 'Worst disagreement', 'Worst policy'],
+      doc.summary.map((a) => [a.target, a.algorithm, n(a.policies), n(a.decisions), rate(a.meanDisagreement), rate(a.worstDisagreement), a.worstPolicy ?? '']),
+    ),
+    '',
+    `${n(total)} decisions, ${n(differ)} differ.`,
+    `nginx also logged ${n(excess.compared)} excess values on the controlled clock; ${n(excess.equal)} are equal to ours.`,
+  ];
+  if (ordinary.length > 0) {
+    const left = ordinary.reduce((sum, r) => sum + r.unexplained!, 0);
+    lines.push(`On the ordinary clock, ${n(left)} requests can't be explained by nginx's two clocks being 1 ms apart.`);
+  }
+  lines.push(
+    ...doc.notes,
+    '',
+    `nginx ${v.nginx}, Redis ${v.redis}, Docker ${v.docker}, kernel ${v.kernel}, ${v.cpu}`,
+    `Seeds 1 to ${s.seeds}, ${n(s.requests)} requests per policy and seed, ${doc.durationSeconds}s in all`,
+  );
   return `${lines.join('\n')}\n`;
 }
 
@@ -45,6 +76,7 @@ function runLines(doc: RunDocument): string[] {
   ]);
   out.push('', ...table(['Policy', 'Key', 'Blocked requests', 'Timing range', 'Delayed', 'Normal clients blocked', 'Abusive requests blocked'], rows));
   for (const r of doc.results) out.push(...laneLines(r));
+  if (doc.unusual) out.push(...unusualLines(doc.unusual));
   return [...out, ...footer(doc)];
 }
 
@@ -71,6 +103,15 @@ function laneLines(r: LaneResult): string[] {
   return out;
 }
 
+function unusualLines(clients: UnusualClient[]): string[] {
+  const rows = clients.map((c) => [printable(c.ip, 40), printable(c.userAgent || '(none)', 50), n(c.requests), c.score.toFixed(1), c.features.rhythm.toFixed(2), c.features.pathMix.toFixed(2), percent(c.features.errorRate, 1)]);
+  return [
+    '',
+    'Unusual clients, for review only (unusual is not abusive, and nothing above uses this)',
+    ...(rows.length === 0 ? ['  No client sent enough requests to compare.'] : table(['Client', 'User agent', 'Requests', 'Score', 'Rhythm', 'Path mix', 'Errors'], rows).map((line) => `  ${line}`)),
+  ];
+}
+
 function searchLines(doc: SearchDocument): string[] {
   const out = [...header(doc), `${n(doc.clients)} clients, ${n(doc.abusiveClients)} judged abusive`, ''];
   const budget = `${(doc.method.maxNormalBlocked! * 100).toString()}% of normal clients`;
@@ -78,6 +119,7 @@ function searchLines(doc: SearchDocument): string[] {
     out.push(`Suggested: ${doc.best.policy} by ${doc.best.key}`, `  Blocks the most abusive requests while touching at most ${budget}.`);
     out.push(...describe(doc.best.train, doc.best.test ? 'On the traffic used to choose it' : 'On this log'));
     if (doc.best.test) out.push(...describe(doc.best.test, 'On the later traffic it had not seen'));
+    if (doc.nginxConfig) out.push('', ...doc.nginxConfig.trimEnd().split('\n').map((line) => `  ${line}`));
   } else if (doc.abusiveClients === 0) {
     out.push('No client was judged abusive, so there is nothing to choose a limit against. Supply labels with --labels.');
   } else {

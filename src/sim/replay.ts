@@ -10,6 +10,8 @@ export interface ReplayOptions extends ReadOptions {
   reorderMs: number;
   /** What counts as one client in the results. */
   client: KeySpec;
+  /** Clients tracked one by one; any beyond this are counted together. */
+  maxClients: number;
 }
 
 export interface TrafficSummary {
@@ -20,6 +22,8 @@ export interface TrafficSummary {
   coarse: number;
   firstTime: number;
   lastTime: number;
+  /** Requests from clients beyond the cap. */
+  overflowRequests: number;
   /** The address with the most requests, and how many user agents it used (counted up to MAX_AGENTS). */
   busiestAddress: { requests: number; agents: number };
 }
@@ -29,8 +33,8 @@ export type GroupHandler = (records: readonly LogRecord[], clients: readonly Cli
 
 /** Reads the logs once, in time order, and hands over the records one timestamp at a time. */
 export async function replay(options: ReplayOptions, onGroup: GroupHandler): Promise<{ traffic: TrafficSummary; table: ClientTable }> {
-  const table = new ClientTable(options.client);
-  const traffic: TrafficSummary = { parse: newParseStats(), order: newOrderStats(), requests: 0, coarse: 0, firstTime: 0, lastTime: 0, busiestAddress: { requests: 0, agents: 0 } };
+  const table = new ClientTable(options.client, options.maxClients);
+  const traffic: TrafficSummary = { parse: newParseStats(), order: newOrderStats(), requests: 0, coarse: 0, firstTime: 0, lastTime: 0, overflowRequests: 0, busiestAddress: { requests: 0, agents: 0 } };
   let records: LogRecord[] = [];
   let clients: Client[] = [];
 
@@ -51,6 +55,7 @@ export async function replay(options: ReplayOptions, onGroup: GroupHandler): Pro
   for await (const batch of readLogs(options.files, options, traffic.parse)) for (const record of batch) reorderer.push(record);
   reorderer.flush();
   endGroup();
+  traffic.overflowRequests = table.overflowRequests;
   for (const { requests, agents } of table.addresses.values()) {
     if (requests > traffic.busiestAddress.requests) traffic.busiestAddress = { requests, agents: agents.size };
   }
