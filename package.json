@@ -1,0 +1,44 @@
+{
+  "name": "ratelimit-backtest",
+  "version": "0.1.0",
+  "description": "Replay past access logs against a proposed rate limit and see which clients it would have blocked, before you deploy it.",
+  "license": "MIT",
+  "author": "Srisailesh",
+  "type": "module",
+  "bin": {
+    "ratelimit-backtest": "dist/src/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    }
+  },
+  "files": [
+    "dist/src",
+    "redis",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "clean": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\"",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "prepack": "npm run clean && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@upstash/ratelimit": "^2.2.4",
+    "eslint": "^10.17.0",
+    "fast-check": "^5.0.1",
+    "ioredis": "^6.2.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.79.0",
+    "vitest": "^5.1.2"
+  }
+}
