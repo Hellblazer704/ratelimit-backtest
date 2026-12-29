@@ -14,7 +14,8 @@ export interface SearchOptions extends ReplayOptions {
   placement: Placement;
   seed: number;
   labels: readonly Label[];
-  abuse: AbuseRules;
+  /** Turns on the experimental rules for clients without a label. */
+  abuse?: AbuseRules;
   /** Largest acceptable share of normal clients with a blocked request. */
   maxNormalBlocked: number;
   /** Choose using traffic before this time, then check the choice on the rest. */

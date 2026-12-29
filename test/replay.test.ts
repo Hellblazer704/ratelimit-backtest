@@ -179,6 +179,11 @@ describe('judging clients', () => {
     expect(new Set(verdicts(t))).toEqual(new Set(['address']));
   });
 
+  it('accuses nobody without rules or labels', () => {
+    const t = table(times(50, () => ({ target: '/.env', status: 404 })));
+    expect(judge(t.clients[0]!, [])).toEqual({ abusive: false, reason: 'none' });
+  });
+
   it('lets labels decide first, in order', () => {
     const t = table([record({ ip: '10.0.0.5', userAgent: 'Uptime-Kuma/1' }), record({ ip: '10.0.0.6' }), record({ ip: '10.1.0.1' })]);
     const labels = parseLabels('# comment\nnormal ua uptime\nabusive ip 10.0.0.0/24\nabusive ip 10.1.0.1 ua other');

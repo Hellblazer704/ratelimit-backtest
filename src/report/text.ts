@@ -1,7 +1,7 @@
 import type { LaneResult, UnusualClient } from '../analyze/backtest.js';
 import type { Candidate } from '../analyze/search.js';
 import { formatDuration } from '../duration.js';
-import { agentCount, counted, percent, type ReportDocument, type RunDocument, type SearchDocument } from './document.js';
+import { agentCount, counted, describeJudgement, isJudged, percent, type ReportDocument, type RunDocument, type SearchDocument } from './document.js';
 import type { ValidateDocument } from '../validate/command.js';
 import { printable } from './safe.js';
 
@@ -55,15 +55,16 @@ function footer(doc: ReportDocument): string[] {
     '',
     'How this was judged',
     `  Client: ${doc.method.client}`,
-    `  Abusive: ${doc.method.labels > 0 ? 'your labels first, then ' : ''}${doc.method.abuseRules}. This is a heuristic.`,
+    `  ${describeJudgement(doc.method)}`,
   ];
 }
 
 function runLines(doc: RunDocument): string[] {
   const p = doc.population;
+  const judged = isJudged(doc.method);
   const out = [
     ...header(doc),
-    `${counted(p.clients, 'client')} at ${counted(p.addresses, 'address', 'addresses')}; ${counted(p.abusiveClients, 'looks', 'look')} abusive; ${counted(p.maybeSharedAddresses, 'address', 'addresses')} may be shared by several people`,
+    `${counted(p.clients, 'client')} at ${counted(p.addresses, 'address', 'addresses')}; ${judged ? `${n(p.abusiveClients)} judged abusive; ` : ''}${counted(p.maybeSharedAddresses, 'address', 'addresses')} may be shared by several people`,
   ];
   const rows = doc.results.map((r) => [
     r.policy,
@@ -72,15 +73,15 @@ function runLines(doc: RunDocument): string[] {
     r.timing ? `${n(r.timing.blocked.low)}-${n(r.timing.blocked.high)}` : '',
     n(r.delayed),
     `${n(r.normal.clientsBlocked)} (${percent(r.normal.clientsBlocked, r.normal.clients)})`,
-    `${n(r.abusive.requestsBlocked)} (${percent(r.abusive.requestsBlocked, r.abusive.requests)})`,
+    judged ? `${n(r.abusive.requestsBlocked)} (${percent(r.abusive.requestsBlocked, r.abusive.requests)})` : '',
   ]);
-  out.push('', ...table(['Policy', 'Key', 'Blocked requests', 'Timing range', 'Delayed', 'Normal clients blocked', 'Abusive requests blocked'], rows));
-  for (const r of doc.results) out.push(...laneLines(r));
+  out.push('', ...table(['Policy', 'Key', 'Blocked requests', 'Timing range', 'Delayed', judged ? 'Normal clients blocked' : 'Clients blocked', 'Abusive requests blocked'], rows));
+  for (const r of doc.results) out.push(...laneLines(r, judged));
   if (doc.unusual) out.push(...unusualLines(doc.unusual));
   return [...out, ...footer(doc)];
 }
 
-function laneLines(r: LaneResult): string[] {
+function laneLines(r: LaneResult, judged: boolean): string[] {
   const out = ['', `${r.policy} by ${r.key}`];
   if (r.delay) out.push(`  Delays: ${n(r.delay.meanMs)}ms on average, ${n(r.delay.maxMs)}ms at most`);
   if (r.retries) {
@@ -96,7 +97,7 @@ function laneLines(r: LaneResult): string[] {
         printable(c.userAgent || '(none)', 50),
         `${n(c.blocked)} of ${n(c.requests)}`,
         c.firstBlockedAt.slice(0, 19).replace('T', ' '),
-        c.abusive ? `abusive (${c.reason})` : 'normal',
+        !judged ? '' : c.abusive ? `abusive (${c.reason})` : 'normal',
         c.maybeShared ? `maybe shared: ${agentCount(c.addressAgents)} user agents` : '',
       ]),
     ).map((line) => `  ${line}`),
@@ -122,7 +123,7 @@ function searchLines(doc: SearchDocument): string[] {
     if (doc.best.test) out.push(...describe(doc.best.test, 'On the later traffic it had not seen'));
     if (doc.nginxConfig) out.push('', ...doc.nginxConfig.trimEnd().split('\n').map((line) => `  ${line}`));
   } else if (doc.abusiveClients === 0) {
-    out.push('No client was judged abusive, so there is nothing to choose a limit against. Supply labels with --labels.');
+    out.push('No client was judged abusive, so there is nothing to choose a limit against. Check that the labels match clients in this log.');
   } else {
     out.push(`No candidate blocked any abuse while touching at most ${budget}.`);
   }

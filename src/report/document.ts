@@ -9,8 +9,10 @@ export interface Method {
   placement: string;
   seed: number;
   reorderMs: number;
-  abuseRules: string;
+  /** Labels read from --labels. */
   labels: number;
+  /** The experimental rules, when they were switched on. */
+  abuseRules?: string;
   sharedAgents?: number;
   retry?: { attempts: number; delayMs: number; jitter: number };
   maxNormalBlocked?: number;
@@ -24,6 +26,17 @@ export interface Envelope {
   files: string[];
   method: Method;
   warnings: string[];
+}
+
+/** Whether anything says which clients are abusive. */
+export const isJudged = (m: Method): boolean => m.labels > 0 || m.abuseRules !== undefined;
+
+/** How clients were told apart, as sentences. */
+export function describeJudgement(m: Method): string {
+  if (!isJudged(m)) return 'Nobody was judged abusive: no labels were given.';
+  const rules = m.abuseRules === undefined ? '' : `EXPERIMENTAL rules: ${m.abuseRules}. These miss scrapers and accuse broken but harmless apps, so check anyone they name.`;
+  if (m.labels === 0) return `Abusive clients were guessed by ${rules}`;
+  return `Abusive means marked so by your labels. ${rules === '' ? 'Every other client counts as normal.' : `Clients without a label were guessed by ${rules}`}`;
 }
 
 export type RunDocument = Envelope & { command: 'run' } & BacktestResult;

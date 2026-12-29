@@ -14,7 +14,11 @@ export interface AbuseRules {
 
 export const DEFAULT_ABUSE_RULES: AbuseRules = { minProbes: 3, minRequests: 20, minErrorShare: 0.5 };
 
-/** Request rate is deliberately absent: judging a rate limit by a rate would be circular. */
+/**
+ * Experimental, and off unless asked for: on made-up clients these rules missed
+ * every scraper and accused a harmless broken app every time (docs/findings.md).
+ * Request rate is deliberately absent: judging a rate limit by a rate would be circular.
+ */
 export function describeAbuseRules(r: AbuseRules): string {
   return `at least ${r.minProbes} requests for known attack paths, or at least ${r.minRequests} requests with ${Math.round(r.minErrorShare * 100)}% or more answered 4xx (except 429); every client of an address that meets both tests also counts`;
 }
@@ -26,9 +30,11 @@ export interface Label {
 
 export type Judgement = { abusive: boolean; reason: 'label' | 'probes' | 'errors' | 'address' | 'none' };
 
-export function judge(client: Client, labels: readonly Label[], rules: AbuseRules): Judgement {
+/** Labels decide first. Without a label, a client is abusive only if `rules` are given and say so. */
+export function judge(client: Client, labels: readonly Label[], rules?: AbuseRules): Judgement {
   const label = labels.find((l) => l.matches(client));
   if (label) return { abusive: label.abusive, reason: 'label' };
+  if (!rules) return { abusive: false, reason: 'none' };
   const manyProbes = (t: { probes: number }): boolean => t.probes >= rules.minProbes;
   const mostlyErrors = (t: { requests: number; clientErrors: number }): boolean =>
     t.requests >= rules.minRequests && t.clientErrors / t.requests >= rules.minErrorShare;

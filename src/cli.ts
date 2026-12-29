@@ -73,8 +73,8 @@ function envelope(invocation: Extract<Invocation, { command: 'run' | 'search' }>
     placement: options.placement,
     seed: options.seed,
     reorderMs: options.reorderMs,
-    abuseRules: describeAbuseRules(options.abuse),
     labels: options.labels.length,
+    ...(options.abuse ? { abuseRules: describeAbuseRules(options.abuse) } : {}),
   };
   if (invocation.command === 'run') {
     method.sharedAgents = invocation.options.sharedAgents;

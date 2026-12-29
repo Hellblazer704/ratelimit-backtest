@@ -18,7 +18,8 @@ export interface BacktestOptions extends ReplayOptions {
   trials: number;
   retry?: RetryModel;
   labels: readonly Label[];
-  abuse: AbuseRules;
+  /** Turns on the experimental rules for clients without a label. */
+  abuse?: AbuseRules;
   /** Different user agents that make an address look shared. */
   sharedAgents: number;
   /** Length of the list of unusual clients; zero leaves it out. */

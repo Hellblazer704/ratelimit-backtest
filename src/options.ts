@@ -17,12 +17,13 @@ export const HELP = `Replay past access logs against a rate limit and see who it
 
 Usage:
   ratelimit-backtest run    --policy POLICY [options] LOG...
-  ratelimit-backtest search [--policy POLICY] [options] LOG...
+  ratelimit-backtest search --labels FILE [--policy POLICY] [options] LOG...
   ratelimit-backtest export --policy POLICY [--key KEY]
   ratelimit-backtest validate [options]
 
 run       shows who each policy would have blocked
-search    looks for the limit that stops most abuse while blocking few normal clients
+search    looks for the limit that stops most abuse while blocking few normal clients;
+          needs --labels or --experimental-judge
 export    prints a policy as nginx configuration
 validate  compares this tool's limiters with real nginx and Redis, using Docker
 
@@ -54,8 +55,12 @@ Reading the log:
 
 Judging clients:
   --labels FILE        Lines such as "abusive ip 203.0.113.0/24" or "normal ua Uptime"
-  --min-probes N       Attack-path requests that make a client abusive. Default: ${DEFAULT_ABUSE_RULES.minProbes}
-  --min-errors SHARE   Share of 4xx answers that does so, over ${DEFAULT_ABUSE_RULES.minRequests}+ requests. Default: ${DEFAULT_ABUSE_RULES.minErrorShare * 100}%
+  --experimental-judge Guess who is abusive, for clients without a label, from attack
+                       paths and error answers. Misses scrapers, and accuses broken
+                       but harmless apps. Off by default
+  --min-probes N       With the guess: attack-path requests that decide it. Default: ${DEFAULT_ABUSE_RULES.minProbes}
+  --min-errors SHARE   With the guess: share of 4xx answers that decides it, over
+                       ${DEFAULT_ABUSE_RULES.minRequests}+ requests. Default: ${DEFAULT_ABUSE_RULES.minErrorShare * 100}%
 
 run only:
   --trials N           Extra random placements for the timing range. Default: 4
@@ -106,8 +111,9 @@ const FLAGS = {
   placement: { type: 'string', default: 'spread' },
   seed: { type: 'string', default: '1' },
   labels: { type: 'string' },
-  'min-probes': { type: 'string', default: String(DEFAULT_ABUSE_RULES.minProbes) },
-  'min-errors': { type: 'string', default: `${DEFAULT_ABUSE_RULES.minErrorShare * 100}%` },
+  'experimental-judge': { type: 'boolean' },
+  'min-probes': { type: 'string' },
+  'min-errors': { type: 'string' },
   trials: { type: 'string' },
   'shared-agents': { type: 'string' },
   top: { type: 'string' },
@@ -189,10 +195,17 @@ export function parseCommandLine(argv: readonly string[]): Invocation {
   }
   if (files.length === 0) throw new UsageError('give at least one log file, or "-" for standard input');
 
+  const guess = values['experimental-judge'] ?? false;
+  for (const flag of ['min-probes', 'min-errors'] as const) {
+    if (values[flag] !== undefined && !guess) throw new UsageError(`--${flag} needs --experimental-judge`);
+  }
+  if (known === 'search' && values.labels === undefined && !guess) {
+    throw new UsageError('search has to know which clients are abusive. Name them with --labels FILE (lines such as "abusive ip 203.0.113.0/24"), or let --experimental-judge guess; it misses scrapers and accuses broken but harmless apps');
+  }
   const abuse: AbuseRules = {
     ...DEFAULT_ABUSE_RULES,
-    minProbes: integer('min-probes', values['min-probes'], 1),
-    minErrorShare: share('min-errors', values['min-errors']),
+    ...(values['min-probes'] === undefined ? {} : { minProbes: integer('min-probes', values['min-probes'], 1) }),
+    ...(values['min-errors'] === undefined ? {} : { minErrorShare: share('min-errors', values['min-errors']) }),
   };
   const json = jsonOptions(values.fields, values.duration);
   const common = {
@@ -206,7 +219,7 @@ export function parseCommandLine(argv: readonly string[]): Invocation {
     seed: integer('seed', values.seed, 0),
     maxClients: integer('max-clients', values['max-clients'], 1),
     labels: values.labels === undefined ? [] : readLabels(values.labels),
-    abuse,
+    ...(guess ? { abuse } : {}),
   };
   const output: Output = {
     ...(values.json === undefined ? {} : { json: values.json }),

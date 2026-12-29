@@ -1,5 +1,5 @@
 import type { GroupImpact, LaneResult, UnusualClient } from '../analyze/backtest.js';
-import { agentCount, counted, percent, type ReportDocument, type RunDocument, type SearchDocument } from './document.js';
+import { agentCount, counted, describeJudgement, isJudged, percent, type ReportDocument, type RunDocument, type SearchDocument } from './document.js';
 import { escapeHtml, printable } from './safe.js';
 import { describeRetry, tradeoffRow } from './text.js';
 
@@ -53,19 +53,20 @@ function summary(doc: ReportDocument): string {
 
 function runBody(doc: RunDocument): string {
   const p = doc.population;
+  const judged = isJudged(doc.method);
   const rows = doc.results.map((r) => [
     `<code>${e(r.policy)}</code>`,
     e(r.key),
     `${n(r.blocked)} (${percent(r.blocked, r.requests)})${r.timing ? `<br><small>${n(r.timing.blocked.low)} to ${n(r.timing.blocked.high)}</small>` : ''}`,
     n(r.delayed),
     share(r.normal, 'clientsBlocked', 'clients', 'normal'),
-    share(r.abusive, 'requestsBlocked', 'requests', 'abusive-share'),
+    ...(judged ? [share(r.abusive, 'requestsBlocked', 'requests', 'abusive-share')] : []),
   ]);
   const ranged = doc.results.some((r) => r.timing);
-  return `<p>${counted(p.clients, 'client')} at ${counted(p.addresses, 'address', 'addresses')}. ${counted(p.abusiveClients, 'looks', 'look')} abusive. ${counted(p.maybeSharedAddresses, 'address', 'addresses')} may be shared by several people.</p>
-${table(['Policy', 'Key', 'Blocked requests', 'Delayed', 'Normal clients blocked', 'Abusive requests blocked'], rows)}
+  return `<p>${counted(p.clients, 'client')} at ${counted(p.addresses, 'address', 'addresses')}. ${judged ? `${n(p.abusiveClients)} judged abusive.` : ''} ${counted(p.maybeSharedAddresses, 'address', 'addresses')} may be shared by several people.</p>
+${table(['Policy', 'Key', 'Blocked requests', 'Delayed', ...(judged ? ['Normal clients blocked', 'Abusive requests blocked'] : ['Clients blocked'])], rows)}
 ${ranged ? '<p><small>The second figure under blocked requests is the range over other ways of placing requests within their timestamps.</small></p>' : ''}
-${doc.results.map(lane).join('\n')}
+${doc.results.map((r) => lane(r, judged)).join('\n')}
 ${doc.unusual ? unusual(doc.unusual) : ''}`;
 }
 
@@ -81,7 +82,7 @@ function share(group: GroupImpact, part: 'clientsBlocked' | 'requestsBlocked', w
   return `${n(group[part])} of ${n(group[whole])} (${percent(group[part], group[whole])})<div class="bar ${style}"><i style="width:${width.toFixed(1)}%"></i></div>`;
 }
 
-function lane(r: LaneResult): string {
+function lane(r: LaneResult, judged: boolean): string {
   const facts: string[] = [];
   if (r.delay) facts.push(`Delayed requests waited ${n(r.delay.meanMs)} ms on average and ${n(r.delay.maxMs)} ms at most.`);
   if (r.retries) facts.push(`Assuming blocked clients retry: ${n(r.retries.sent)} retries sent, ${n(r.retries.recovered)} requests got through, ${n(r.retries.gaveUp)} gave up.`);
@@ -94,7 +95,7 @@ function lane(r: LaneResult): string {
     e(c.userAgent || '(none)'),
     `${n(c.blocked)} of ${n(c.requests)}`,
     e(c.firstBlockedAt.slice(0, 19).replace('T', ' ')),
-    c.abusive ? `<span class="abusive">abusive (${e(c.reason)})</span>` : 'normal',
+    !judged ? '' : c.abusive ? `<span class="abusive">abusive (${e(c.reason)})</span>` : 'normal',
     c.maybeShared ? `<span class="shared">maybe shared: ${agentCount(c.addressAgents)} user agents</span>` : '',
   ]);
   const keys = r.topKeys.map((k) => [`<code>${e(k.key)}</code>`, n(k.blocked), n(k.clientsAffected), n(k.normalClientsAffected)]);
@@ -112,7 +113,7 @@ function searchBody(doc: SearchDocument): string {
     ? `<h2>Suggested: <code>${e(best.policy)}</code> by ${e(best.key)}</h2>
 <p>It blocks the most abusive requests while touching at most ${budget}.</p>
 ${say(best.test ? 'On the traffic used to choose it' : 'On this log', best.train)}${best.test ? say('On the later traffic it had not seen', best.test) : ''}`
-    : `<h2>No suggestion</h2><p>${doc.abusiveClients === 0 ? 'No client was judged abusive. Supply labels to search.' : `No candidate blocked any abuse while touching at most ${budget}.`}</p>`;
+    : `<h2>No suggestion</h2><p>${doc.abusiveClients === 0 ? 'No client was judged abusive. Check that the labels match clients in this log.' : `No candidate blocked any abuse while touching at most ${budget}.`}</p>`;
   const rows = doc.candidates.filter((c) => c.bestTradeoff).map((c) => tradeoffRow(c).map((cell) => e(cell)));
   const config = doc.nginxConfig ? `<pre><code>${escapeHtml(doc.nginxConfig)}</code></pre>` : '';
   return `<p>${counted(doc.clients, 'client')}, ${n(doc.abusiveClients)} judged abusive. ${n(doc.candidates.length)} candidates tried.</p>
@@ -126,7 +127,7 @@ function method(doc: ReportDocument): string {
   const items = [
     ...doc.warnings.map((w) => e(w, 500)),
     `One client means one distinct value of <code>${e(m.client)}</code>.`,
-    `Abusive means ${m.labels > 0 ? 'your labels first, then ' : ''}${e(m.abuseRules, 500)}. This is a heuristic, not proof.`,
+    e(describeJudgement(m), 700),
     ...(m.sharedAgents ? [`An address may be shared when ${m.sharedAgents} or more user agents were seen from it. One person with several devices, or a scanner changing its user agent, looks the same.`] : []),
     ...(m.trainUntil ? [`Limits were chosen on traffic before ${e(m.trainUntil)} and checked on the rest.`] : []),
     `Requests within a coarse timestamp were placed by the "${e(m.placement)}" rule with seed ${m.seed}.`,

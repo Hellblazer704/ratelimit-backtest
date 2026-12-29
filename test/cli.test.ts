@@ -90,8 +90,21 @@ describe('command line', () => {
     expect(cli(['run', '--policy', 'fixed:limit=9,window=1m', '--fail-above', '0%', log]).code).toBe(0);
   });
 
+  it('judges nobody unless given labels or told to guess', () => {
+    const scan = writeTemp('scan.log', Array.from({ length: 6 }, (_, i) => jsonLine(T0 + i, '192.0.2.9', { path: '/.env', status: 404 })));
+    const run = (...extra: string[]): string => cli(['run', '--policy', 'fixed:limit=2,window=1m', ...extra, scan]).out;
+    expect(run()).toContain('no labels were given');
+    expect(run()).not.toMatch(/Abusive requests|abusive \(/);
+    expect(run('--experimental-judge')).toMatch(/1 judged abusive[\s\S]*abusive \(probes\)[\s\S]*EXPERIMENTAL/);
+    const labels = writeTemp('labels.txt', ['abusive ip 192.0.2.9']);
+    expect(run('--labels', labels)).toMatch(/1 judged abusive[\s\S]*abusive \(label\)/);
+    expect(run('--labels', labels)).not.toContain('EXPERIMENTAL');
+    // A label beats the guess.
+    expect(run('--experimental-judge', '--labels', writeTemp('ok.txt', ['normal ip 192.0.2.9']))).toContain('0 judged abusive');
+  });
+
   it('searches with the default candidates', () => {
-    const { code, out } = cli(['search', log]);
+    const { code, out } = cli(['search', '--experimental-judge', log]);
     expect(code).toBe(0);
     expect(out).toContain('nothing to choose a limit against');
     expect(out).toContain('45 candidates tried');
@@ -105,8 +118,10 @@ describe('command line', () => {
     [['go', 'x.log'], /unknown command "go"/],
     [['search', '--retries', '2', 'x.log'], /--retries does not apply/],
     [['run', '--policy', 'fixed:limit=1,window=1s', '--train-until', '2026-01-01', 'x.log'], /--train-until does not apply/],
-    [['search', '--max-normal', '5', 'x.log'], /percentage/],
-    [['search', '--train-until', 'soon', 'x.log'], /not a time/],
+    [['search', log], /has to know which clients are abusive[\s\S]*--labels[\s\S]*--experimental-judge/],
+    [['run', '--policy', 'fixed:limit=1,window=1s', '--min-probes', '2', 'x.log'], /--min-probes needs --experimental-judge/],
+    [['search', '--experimental-judge', '--max-normal', '5', 'x.log'], /percentage/],
+    [['search', '--experimental-judge', '--train-until', 'soon', 'x.log'], /not a time/],
     [['search', '--labels', 'missing.txt', 'x.log'], /cannot read labels file/],
     [['run', '--policy', 'fixed:limit=1,window=1s', '--json', 'no/such/dir.json', log], /cannot write/],
   ])('explains %j and exits with 2', (args, message) => {
