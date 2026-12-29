@@ -1,0 +1,167 @@
+# Findings
+
+What came out of building and testing this tool, including what didn't work.
+Every number is from a run described beside it.
+
+## 1. One address can be everyone
+
+**Data.** Apache logs of "Organization X" from Zenodo record
+[20001206](https://doi.org/10.5281/zenodo.20001206) (MIT licence): 213,205
+requests over two weeks in 2025. The publisher had already replaced the addresses.
+
+213,192 of those requests carry the same address, with more than 1,000 user agents. The
+server sits behind a proxy, and the log holds the proxy's address. A limit by address
+there is one limit shared by everybody:
+
+| Sliding counter, per minute | Normal clients blocked, by address | By address and user agent |
+| ---: | ---: | ---: |
+| 10 | 83.3% | 18.2% |
+| 20 | 57.3% | 15.9% |
+| 30 | 43.6% | 9.2% |
+| 60 | 9.2% | 0.66% |
+| 100 | 1.7% | 0% |
+| 200 | 0% | 0% |
+
+There are 1,211 normal clients. One "client" here is one address and user agent, so
+several people with the same browser count as one. "Normal" means not matched by
+the rules or labels. The labels are the dataset's own rules that name a user agent, plus
+its two uptime monitors marked normal.
+
+The tool now warns when one address with several user agents sends at least half of all
+requests.
+
+A second lesson: no limit stopped much. The best limit that blocked under 1% of
+normal clients, 60 a minute by address and user agent, stopped 10.3% of the
+abusive requests. Any limit low enough to catch many more also
+blocked a large share of the visitors, so here a rate limit is the wrong tool.
+
+```sh
+bash scripts/fetch-logs.sh
+node dist/src/cli.js run --policy 'sliding-counter:limit={10,20,30,60,100,200,300,600,1000},window=1m' \
+  --key ip --key ip+ua --top 0 --trials 0 --labels data/organization-x.labels \
+  --json out/orgx-keys.json data/organization-x.log
+node dist/studies/chart.js out/orgx-keys.json docs/keys-chart.svg
+node dist/src/cli.js search --key ip+ua --key ip --max-normal 1% \
+  --labels data/organization-x.labels data/organization-x.log
+```
+
+### Another log, totals only
+
+**Data.** The [NASA Kennedy Space Center log](https://ita.ee.lbl.gov/html/contrib/NASA-HTTP.html)
+for July 1995: 1,891,714 requests from 81,982 hosts. It may be redistributed. Its authors ask that nobody
+analyse more than general traffic patterns, so only totals are given here.
+
+| Policy, by address | Requests blocked | Hosts blocked |
+| --- | ---: | ---: |
+| `nginx:rate=1r/s,burst=20,nodelay` | 54 | 2 |
+| `nginx:rate=2r/s,burst=50,nodelay` | 0 | 0 |
+| `fixed:limit=60,window=1m` | 15 | 1 |
+| `sliding-counter:limit=60,window=1m` | 41 | 3 |
+| `gcra:limit=60,window=1m,burst=20` | 56 | 2 |
+
+The five policies all mean "about 60 a minute" or more, yet they block from 0 to 56 requests.
+The last line of the file is cut off and was the only one that couldn't be read.
+
+## 2. One-second timestamps
+
+Most logs record whole seconds, but limiters count milliseconds. To measure what that
+loses, `studies/timestamps.ts` generates traffic with known arrival times, rounds it to
+seconds, puts the requests back within each second in three ways, and compares every
+decision with the truth. There are 3 kinds of traffic and 9 policies, so 27 combinations.
+The traffic is synthetic: 200 clients for one hour each.
+
+| Placement within the second | Largest error in share blocked | Wrong decisions, mean | Wrong decisions, worst |
+| --- | ---: | ---: | ---: |
+| `spread`: evenly | 1.7 points | 4.0% | 21.1% |
+| `random` | 6.6 points | 7.4% | 49.2% |
+| `start`: all at the first millisecond | 40.8 points | 12.5% | 50.1% |
+
+- **Even spacing is the default because of this.** Random placement was the first default. Spacing
+  was at least as good in all 27 combinations.
+- **How many is easier than which.** The share blocked can be right while a fifth of
+  individual decisions are wrong. Don't tell one customer that they would have been
+  blocked at 10:15:03 because of a one-second log.
+- **Whole-second fixed windows lose nothing.** `fixed:limit=10,window=1s` had no wrong
+  decisions, because its windows start on the second.
+- **The timing range isn't a bound.** The first design treated `start` as the strictest
+  case. A sliding log disproved it: with everything at the start of its second, each
+  second becomes one clean window and *fewer* requests are blocked. The truth fell
+  outside the span of the three placements in 3 of 27 combinations.
+
+This doesn't cover another uncertainty: nginx writes its log line when a request ends, so
+slow requests are logged late.
+
+```sh
+node dist/studies/timestamps.js docs/data/timestamps.json
+```
+
+## 3. Matching nginx and Redis
+
+The results are in the [README](../README.md#agreement-with-real-limiters). This is what it
+took.
+
+**The clock.** nginx decides by its own clock, so a test can't normally know the millisecond it
+used. A small preloaded library gives the unmodified programs a clock that the test
+sets before each request. With that, every one of 180,000 nginx decisions matched, and so did
+all 61,663 excess values it logged.
+
+**The ordinary clock.** Agreement under a controlled clock could hide a mistake in
+the control itself, so stock nginx was compared too. Between 0.04% and 0.12% of
+decisions differed in different runs. The cause: nginx decides on its monotonic clock and
+logs its wall clock, and the two can round to different milliseconds. To check that explanation,
+the test asks whether some shift of at most 1 ms per request makes the engine reproduce
+everything nginx logged, excess values included. In the published run it always did. An earlier run left one request unexplained, because
+the test had put two requests from the same millisecond in the order they were sent, not the
+order nginx logged them.
+
+**Redis key expiry goes both ways.** The first fixed-window script used INCR and
+PEXPIRE, the usual pattern, and disagreed with the engine in 2 of 24,000 decisions. Changing the
+engine to match those cases made things worse: 22 of 48,000. Redis's source explains
+why. Reading a key treats it as expired only *after* its due millisecond (`now > when`), while the
+background cleanup deletes it *at* that millisecond. The answer depends on whether
+cleanup ran first. The script now stores the window's start and decides for itself.
+
+**Low nginx rates are lower than they look.** nginx holds a rate as whole thousandths of
+a request per second, so `1r/m` becomes 16, or 0.96 requests a minute.
+
+**nginx can forget a key.** When a new key arrives, nginx may drop the least recently used
+ones that have fully drained and sat idle for a minute. Whether a client that returns 61 seconds later at
+`1r/m` is allowed can depend on whether anyone else showed up in between.
+
+## 4. Telling abuse from use
+
+**Synthetic clients.** `studies/detection.ts` makes up clients whose nature is known, 505
+per seed over 20 seeds, and judges them with the default rules.
+
+| Kind of client | Really abusive | Judged abusive |
+| --- | --- | ---: |
+| Browser | no | 0 of 8,000 |
+| Uptime monitor | no | 0 of 100 |
+| API client | no | 0 of 600 |
+| Broken app that keeps requesting a removed page | no | **100 of 100** |
+| Path scanner | yes | 400 of 400 |
+| Scanner that changes its user agent | yes | 100 of 100 |
+| Password guessing | yes | 400 of 400 |
+| Fast scraper | yes | **0 of 200** |
+| Slow scraper | yes | **0 of 200** |
+
+The rules see what a client asks for and what the server answers. A scraper reads real pages and
+gets real answers, so they can't see it, at any speed. A broken app looks like a scanner.
+Both need labels. The all-or-nothing results come from clean, made-up behaviour; real clients
+will be messier.
+
+The review ranking (`--unusual`) puts abusive clients first more often: they were 12% of the clients
+ranked, 85% of the first 10 and 90% of the first 50. That is still only a list to look at.
+It can't rank clients with fewer than 20 requests, which includes every identity of the
+scanner that changes its user agent.
+
+```sh
+node dist/studies/detection.js docs/data/detection-synthetic.json
+```
+
+## 5. A streaming parser that kept the whole file
+
+The parser read the log in chunks, yet memory grew with the file. V8 represents a
+piece cut from a string as a reference into the original, so remembering one client's address kept
+its 256 KB chunk alive. On a 15 MB test log with 179 clients, 15.6 MB stayed in memory. Splitting on bytes
+and decoding each line by itself cut that to 0.4 MB. `test/memory.test.ts` guards it.
