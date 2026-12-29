@@ -62,6 +62,8 @@ export class ClientTable {
       this.addresses.set(record.ip, address);
     }
     if (address.agents.size < MAX_AGENTS && record.userAgent !== '') address.agents.add(record.userAgent);
+    // Later lookups by this address are faster with the string already stored.
+    record.ip = address.ip;
 
     if (id === undefined) {
       id = this.clients.length;

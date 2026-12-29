@@ -17,6 +17,13 @@ export interface NginxNode {
   last: number;
 }
 
+interface QueuedNode extends NginxNode {
+  key: string;
+  /** Neighbours in the queue: used more recently, and less recently. */
+  newer: QueuedNode | undefined;
+  older: QueuedNode | undefined;
+}
+
 /**
  * nginx's limit_req, following ngx_http_limit_req_module.c (release 1.28.0)
  * for a single zone:
@@ -28,13 +35,15 @@ export interface NginxNode {
  * - A rejected request leaves the stored excess and time untouched.
  * - Creating a key first drops up to two of the least recently used keys, if
  *   they were idle for a minute and have fully drained. That is observable: a
- *   dropped key starts again as a new one. Map order serves as the LRU queue.
+ *   dropped key starts again as a new one.
  */
 export class NginxLimitReq implements Limiter {
   readonly rate: number;
   private readonly burst: number;
   private readonly delay: number;
-  private readonly nodes = new Map<string, NginxNode>();
+  private readonly nodes = new Map<string, QueuedNode>();
+  private newest: QueuedNode | undefined;
+  private oldest: QueuedNode | undefined;
 
   constructor(options: NginxOptions) {
     this.rate = Math.floor((options.rate * 1000) / (options.per === 'm' ? 60 : 1));
@@ -50,11 +59,15 @@ export class NginxLimitReq implements Limiter {
     const node = this.nodes.get(key);
     if (node === undefined) {
       this.expire(now);
-      this.nodes.set(key, { excess: 0, last: now });
+      const added: QueuedNode = { excess: 0, last: now, key, newer: undefined, older: undefined };
+      this.nodes.set(key, added);
+      this.link(added);
       return { outcome: 'allow', delayMs: 0, excess: 0 };
     }
-    this.nodes.delete(key);
-    this.nodes.set(key, node);
+    if (node !== this.newest) {
+      this.unlink(node);
+      this.link(node);
+    }
     return this.update(node, now);
   }
 
@@ -78,13 +91,28 @@ export class NginxLimitReq implements Limiter {
 
   /** ngx_http_limit_req_expire(ctx, 1) */
   private expire(now: number): void {
-    let removed = 0;
-    for (const [key, node] of this.nodes) {
+    for (let removed = 0; removed < 2 && this.oldest !== undefined; removed++) {
+      const node = this.oldest;
       const ms = Math.abs(now - node.last);
       if (ms < 60_000) return;
       if (node.excess - Math.floor((this.rate * ms) / 1000) > 0) return;
-      this.nodes.delete(key);
-      if (++removed === 2) return;
+      this.unlink(node);
+      this.nodes.delete(node.key);
     }
+  }
+
+  private link(node: QueuedNode): void {
+    node.older = this.newest;
+    node.newer = undefined;
+    if (this.newest) this.newest.newer = node;
+    else this.oldest = node;
+    this.newest = node;
+  }
+
+  private unlink(node: QueuedNode): void {
+    if (node.newer) node.newer.older = node.older;
+    else this.newest = node.older;
+    if (node.older) node.older.newer = node.newer;
+    else this.oldest = node.newer;
   }
 }
