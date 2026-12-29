@@ -28,7 +28,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
     "test": "npm run build && vitest run",
-    "prepare": "npm run build"
+    "prepare": "npm run clean && npm run build"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",

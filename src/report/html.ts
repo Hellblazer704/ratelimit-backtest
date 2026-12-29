@@ -87,7 +87,8 @@ function lane(r: LaneResult): string {
   if (r.retries) facts.push(`Assuming blocked clients retry: ${n(r.retries.sent)} retries sent, ${n(r.retries.recovered)} requests got through, ${n(r.retries.gaveUp)} gave up.`);
   if (r.timing) facts.push(`Depending on when requests really arrived within their timestamps, ${n(r.timing.normalClientsBlocked.low)} to ${n(r.timing.normalClientsBlocked.high)} normal clients are blocked.`);
   const heading = `<h2><code>${e(r.policy)}</code> by ${e(r.key)}</h2>${facts.map((f) => `<p>${f}</p>`).join('')}`;
-  if (r.topClients.length === 0) return `${heading}<p>Nobody blocked.</p>`;
+  if (r.blocked === 0) return `${heading}<p>Nobody blocked.</p>`;
+  if (r.topClients.length === 0) return facts.length > 0 ? heading : '';
   const clients = r.topClients.map((c) => [
     `<code>${e(c.ip, 60)}</code>`,
     e(c.userAgent || '(none)'),

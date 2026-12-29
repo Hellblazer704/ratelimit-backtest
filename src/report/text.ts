@@ -86,7 +86,8 @@ function laneLines(r: LaneResult): string[] {
   if (r.retries) {
     out.push(`  If blocked clients retried (an assumption): ${n(r.retries.sent)} retries sent, ${n(r.retries.recovered)} requests got through, ${n(r.retries.gaveUp)} gave up`);
   }
-  if (r.topClients.length === 0) return [...out, '  Nobody blocked.'];
+  if (r.blocked === 0) return [...out, '  Nobody blocked.'];
+  if (r.topClients.length === 0) return out.length > 2 ? out : [];
   out.push(
     ...table(
       ['Client', 'User agent', 'Blocked', 'First blocked', 'Judged', 'Address'],

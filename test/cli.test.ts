@@ -74,6 +74,13 @@ describe('command line', () => {
     expect(cli([...args, log]).out).not.toContain('One address sent');
   });
 
+  it('does not claim that nobody was blocked when the list is switched off', () => {
+    const args = ['run', '--policy', 'fixed:limit=2,window=1m', '--top', '0', '--html', tempPath('top.html'), log];
+    expect(cli(args).out).not.toContain('Nobody blocked');
+    expect(fs.readFileSync(tempPath('top.html'), 'utf8')).not.toContain('Nobody blocked');
+    expect(cli(['run', '--policy', 'fixed:limit=9,window=1m', log]).out).toContain('Nobody blocked');
+  });
+
   it('reports retries as an assumption', () => {
     expect(cli(['run', '--policy', 'fixed:limit=2,window=1m', '--retries', '2', log]).out).toMatch(/an assumption\): 8 retries sent, 0 requests got through, 4 gave up/);
   });
