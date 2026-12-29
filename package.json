@@ -28,7 +28,7 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
-    "test": "vitest run",
+    "test": "npm run build && vitest run",
     "prepack": "npm run clean && npm run build"
   },
   "devDependencies": {

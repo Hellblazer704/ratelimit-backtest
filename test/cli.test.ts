@@ -1,0 +1,101 @@
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import type { RunDocument } from '../src/report/document.js';
+import { escapeHtml, printable } from '../src/report/safe.js';
+import { jsonLine, tempPath, writeTemp } from './helpers.js';
+
+/** Runs the built command; "npm test" builds it first. */
+function cli(args: string[], input = ''): { code: number | null; out: string; err: string } {
+  const r = spawnSync(process.execPath, ['dist/src/cli.js', ...args], { input, encoding: 'utf8' });
+  return { code: r.status, out: r.stdout, err: r.stderr };
+}
+
+const T0 = 1_700_000_000_000;
+const EVIL = '</td><script>alert(1)</script>"\u001b[31m\u202e';
+const hostile = writeTemp('hostile.log', Array.from({ length: 5 }, (_, i) => jsonLine(T0 + i, `<img src=x onerror=alert(${i % 2})>`, { user_agent: EVIL, api_key: '<b>k</b>' })));
+
+describe('safe output', () => {
+  it('neutralises terminal control characters and shortens text', () => {
+    expect(printable('a\u001b[2Jb\u0085\u202e')).toBe('a\\u001b[2Jb\\u0085\\u202e');
+    expect(printable('x'.repeat(100), 10)).toBe(`${'x'.repeat(9)}…`);
+    expect(escapeHtml(`<a href="x" b='y'>&`)).toBe('&lt;a href=&quot;x&quot; b=&#39;y&#39;&gt;&amp;');
+  });
+
+  it('keeps log content out of the terminal and the HTML markup', () => {
+    const html = tempPath('hostile.html');
+    const { code, out } = cli(['run', '--policy', 'fixed:limit=1,window=1m', '--key', 'ip', '--key', 'field:api_key', '--html', html, hostile]);
+    expect(code).toBe(0);
+     
+    expect(out).not.toMatch(/[\u001b\u202e]/);
+    const page = fs.readFileSync(html, 'utf8');
+    expect(page).toContain('&lt;script&gt;alert(1)');
+    expect(page).not.toMatch(/<(?:script|img|b)[\s>]/);
+    expect(page).toContain(`content="default-src 'none'; style-src 'unsafe-inline'"`);
+    expect(page).not.toMatch(/<[^>]+\s(?:src|href)=/);
+  });
+});
+
+describe('command line', () => {
+  const log = writeTemp('cli.log', Array.from({ length: 6 }, (_, i) => jsonLine(T0 + i, '198.51.100.4')));
+
+  it('prints text, and writes JSON on request', () => {
+    const { code, out } = cli(['run', '--policy', 'fixed:limit={2,4},window=1m', log]);
+    expect(code).toBe(0);
+    expect(out).toMatch(/fixed:limit=2,window=1m +ip +4 \(66\.7%\)/);
+    expect(out).toMatch(/fixed:limit=4,window=1m +ip +2 \(33\.3%\)/);
+    const doc = JSON.parse(cli(['run', '--policy', 'fixed:limit=2,window=1m', '--json', '-', log]).out) as RunDocument;
+    expect(doc).toMatchObject({ tool: 'ratelimit-backtest', schemaVersion: 1, command: 'run', traffic: { requests: 6 }, results: [{ blocked: 4 }] });
+  });
+
+  it('reads standard input', () => {
+    expect(cli(['run', '--policy', 'fixed:limit=1,window=1m', '-'], fs.readFileSync(log, 'utf8')).out).toContain('6 requests');
+  });
+
+  it('hides addresses and keys when asked', () => {
+    const { out } = cli(['run', '--policy', 'fixed:limit=2,window=1m', '--anonymize', '--json', '-', log]);
+    expect(out).not.toContain('198.51.100.4');
+    const [r] = (JSON.parse(out) as RunDocument).results;
+    expect([r!.topClients[0]!.ip, r!.topKeys[0]!.key]).toEqual(['address-1', 'address-1']);
+  });
+
+  it('reports retries as an assumption', () => {
+    expect(cli(['run', '--policy', 'fixed:limit=2,window=1m', '--retries', '2', log]).out).toMatch(/an assumption\): 8 retries sent, 0 requests got through, 4 gave up/);
+  });
+
+  it('exits with 1 when too many normal clients are blocked', () => {
+    expect(cli(['run', '--policy', 'fixed:limit=2,window=1m', '--fail-above', '50%', log]).code).toBe(1);
+    expect(cli(['run', '--policy', 'fixed:limit=9,window=1m', '--fail-above', '0%', log]).code).toBe(0);
+  });
+
+  it('searches with the default candidates', () => {
+    const { code, out } = cli(['search', log]);
+    expect(code).toBe(0);
+    expect(out).toContain('nothing to choose a limit against');
+    expect(out).toContain('45 candidates tried');
+  });
+
+  it.each([
+    [['run', 'x.log'], /give at least one --policy/],
+    [['run', '--policy', 'fixed:limit=1,window=1s'], /at least one log file/],
+    [['run', '--policy', 'fixed:limit=1,window=1s', 'missing.log'], /no such file/],
+    [['run', '--polcy', 'x', 'x.log'], /Unknown option '--polcy'/],
+    [['go', 'x.log'], /unknown command "go"/],
+    [['search', '--retries', '2', 'x.log'], /--retries does not apply/],
+    [['run', '--policy', 'fixed:limit=1,window=1s', '--train-until', '2026-01-01', 'x.log'], /--train-until does not apply/],
+    [['search', '--max-normal', '5', 'x.log'], /percentage/],
+    [['search', '--train-until', 'soon', 'x.log'], /not a time/],
+    [['search', '--labels', 'missing.txt', 'x.log'], /cannot read labels file/],
+    [['run', '--policy', 'fixed:limit=1,window=1s', '--json', 'no/such/dir.json', log], /cannot write/],
+  ])('explains %j and exits with 2', (args, message) => {
+    const { code, err } = cli(args);
+    expect(err).toMatch(message);
+    expect(err).not.toContain('    at ');
+    expect(code).toBe(2);
+  });
+
+  it('prints help and its version', () => {
+    expect(cli(['--help']).out).toContain('Usage:');
+    expect(cli(['--version']).out).toMatch(/^\d+\.\d+\.\d+\n$/);
+  });
+});
