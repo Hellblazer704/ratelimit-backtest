@@ -75,7 +75,7 @@ function trial(seed: number) {
     }
   }
   records.sort((a, b) => a.time - b.time);
-  const table = new ClientTable(parseKey('ip+ua'));
+  const table = new ClientTable(parseKey('ip+ua'), Infinity, true);
   for (const r of records) table.observe(r);
 
   const flagged = new Set(table.clients.filter((c) => judge(c, [], DEFAULT_ABUSE_RULES).abusive).map((c) => c.address.ip));

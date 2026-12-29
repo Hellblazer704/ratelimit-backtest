@@ -70,7 +70,7 @@ describe('client cap', () => {
 
 describe('ranking for review', () => {
   it('puts a clockwork client that repeats one failing page first', () => {
-    const table = new ClientTable(parseKey('ip+ua'));
+    const table = new ClientTable(parseKey('ip+ua'), Infinity, true);
     for (let c = 0; c < 30; c++) {
       let time = T0;
       for (let i = 0; i < 40; i++) table.observe(record({ ip: `10.0.0.${c}`, time: (time += (i * 7919 + c * 31) % 4000), target: `/page${(i * (c + 3)) % 25}` }));

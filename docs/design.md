@@ -62,12 +62,17 @@ see scrapers.
 **Keep a holdout.** `search --train-until` chooses a limit on earlier traffic and reports how it does on
 later traffic. A limit chosen and scored on the same traffic looks better than it is.
 
-**One thread.** Lanes are independent and could be split over worker threads, but each worker would
-need its own copy of every record. That is only worth doing if measurement shows the lanes, not parsing,
-take most of the time on real logs. It hasn't been measured yet.
+**One thread.** Lanes are independent, so they could run on worker threads. Profiling a generated log with
+150,000 clients put reading, ordering and client tracking at about 14 µs a line, and each extra lane at about
+1.6 µs. An ordinary run has few lanes, so threads would gain little and each would need its own copy of every record. A
+search with 45 lanes would gain; that is the case to build threads for. (These are rough figures from a busy laptop.)
 
 **No runtime dependencies.** The tool handles sensitive logs, so there is less to trust. A
 Redis client for the comparison took about 100 lines.
+
+**The right queue.** The nginx engine first used a `Map` as its least-recently-used queue, deleting and
+re-adding a key on each request. That was correct but made V8 rebuild the table again and again. The linked list that
+nginx itself uses made a lane over three times faster.
 
 ## Untrusted input
 

@@ -1,4 +1,4 @@
-import type { Client } from '../sim/clients.js';
+import type { Behaviour, Client } from '../sim/clients.js';
 
 /**
  * Ranks clients by how unusual their behaviour is, without labels. It is a
@@ -27,7 +27,9 @@ const MIN_REQUESTS = 20;
 const MAX_DISTANCE = 10;
 
 export function scoreClients(clients: readonly Client[]): ScoredClient[] {
-  const scored = clients.filter((c) => c.requests >= MIN_REQUESTS).map((client) => ({ client, score: 0, features: featuresOf(client) }));
+  const scored = clients.flatMap((client) =>
+    client.requests >= MIN_REQUESTS && client.behaviour ? [{ client, score: 0, features: featuresOf(client, client.behaviour) }] : [],
+  );
   for (const name of ['rhythm', 'pathMix', 'errorRate'] as const) {
     const values = scored.map((s) => s.features[name]);
     const centre = median(values);
@@ -39,8 +41,8 @@ export function scoreClients(clients: readonly Client[]): ScoredClient[] {
   return scored.sort((a, b) => b.score - a.score);
 }
 
-function featuresOf(c: Client): Features {
-  return { rhythm: c.gaps.relativeSpread(), pathMix: Math.min(1, c.paths.estimate() / c.requests), errorRate: c.clientErrors / c.requests };
+function featuresOf(c: Client, { gaps, paths }: Behaviour): Features {
+  return { rhythm: gaps.relativeSpread(), pathMix: Math.min(1, paths.estimate() / c.requests), errorRate: c.clientErrors / c.requests };
 }
 
 function median(values: readonly number[]): number {

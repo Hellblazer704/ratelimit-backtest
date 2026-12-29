@@ -122,7 +122,7 @@ export async function backtest(options: BacktestOptions): Promise<BacktestResult
   const placeRandom = seededRandom(options.seed);
   const keyValues = new Map(options.keys.map((key) => [key, [] as string[]]));
 
-  const { traffic, table } = await replay(options, (records: readonly LogRecord[], clients: readonly Client[]) => {
+  const { traffic, table } = await replay({ ...options, trackBehaviour: options.unusual > 0 }, (records: readonly LogRecord[], clients: readonly Client[]) => {
     for (const [key, values] of keyValues) {
       values.length = 0;
       for (const record of records) values.push(key.of(record));
@@ -155,7 +155,7 @@ export async function backtest(options: BacktestOptions): Promise<BacktestResult
   for (const { lane } of [...main, ...variants.flatMap((v) => v.lanes)]) lane.finish();
 
   const verdicts = table.clients.map((c) => judge(c, options.labels, options.abuse));
-  const maybeShared = (c: Client): boolean => c.address.agents.size >= options.sharedAgents;
+  const maybeShared = (c: Client): boolean => c.address.agentCount >= options.sharedAgents;
 
   return {
     traffic,
@@ -163,7 +163,7 @@ export async function backtest(options: BacktestOptions): Promise<BacktestResult
       clients: table.clients.length,
       addresses: table.addresses.size,
       abusiveClients: verdicts.filter((v) => v.abusive).length,
-      maybeSharedAddresses: [...table.addresses.values()].filter((a) => a.agents.size >= options.sharedAgents).length,
+      maybeSharedAddresses: [...table.addresses.values()].filter((a) => a.agentCount >= options.sharedAgents).length,
     },
     ...(options.unusual > 0
       ? {
@@ -224,7 +224,7 @@ function summarise(
         firstBlockedAt: new Date(firstBlocked.get(id)!).toISOString(),
         ...verdicts[id]!,
         maybeShared: maybeShared(c),
-        addressAgents: c.address.agents.size,
+        addressAgents: c.address.agentCount,
       };
     }),
     topKeys: topBy([...keys], ([, t]) => t.blocked, options.top).map(([value, t]) => ({

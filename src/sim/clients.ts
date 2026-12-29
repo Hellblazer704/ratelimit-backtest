@@ -15,17 +15,38 @@ export interface Client {
   probes: number;
   firstSeen: number;
   lastSeen: number;
-  gaps: GapStats;
-  paths: DistinctEstimate;
+  /** Kept only when clients will be ranked by behaviour. */
+  behaviour: Behaviour | undefined;
 }
 
-export interface Address {
-  ip: string;
-  requests: number;
-  clientErrors: number;
-  probes: number;
+export class Address {
+  requests = 0;
+  clientErrors = 0;
+  probes = 0;
+  private firstAgent = '';
+  /** Made only for a second user agent, because most addresses have one. */
+  private agents: Set<string> | undefined;
+
+  constructor(readonly ip: string) {}
+
   /** Different user agents seen, counted up to MAX_AGENTS. */
-  agents: Set<string>;
+  get agentCount(): number {
+    return this.agents?.size ?? (this.firstAgent === '' ? 0 : 1);
+  }
+
+  sawAgent(agent: string): void {
+    if (agent === '' || agent === this.firstAgent) return;
+    if (this.firstAgent === '') this.firstAgent = agent;
+    else {
+      this.agents ??= new Set([this.firstAgent]);
+      if (this.agents.size < MAX_AGENTS) this.agents.add(agent);
+    }
+  }
+}
+
+export interface Behaviour {
+  gaps: GapStats;
+  paths: DistinctEstimate;
 }
 
 export const MAX_AGENTS = 1000;
@@ -45,6 +66,7 @@ export class ClientTable {
   constructor(
     private readonly identity: KeySpec,
     private readonly maxClients = Infinity,
+    private readonly trackBehaviour = false,
   ) {}
 
   /** Records one request and returns its client. */
@@ -58,17 +80,17 @@ export class ClientTable {
     }
     let address = this.addresses.get(record.ip);
     if (!address) {
-      address = { ip: record.ip, requests: 0, clientErrors: 0, probes: 0, agents: new Set() };
+      address = new Address(record.ip);
       this.addresses.set(record.ip, address);
     }
-    if (address.agents.size < MAX_AGENTS && record.userAgent !== '') address.agents.add(record.userAgent);
+    address.sawAgent(record.userAgent);
     // Later lookups by this address are faster with the string already stored.
     record.ip = address.ip;
 
     if (id === undefined) {
       id = this.clients.length;
       this.ids.set(key, id);
-      this.clients.push(newClient(id, address, record.userAgent, record.time));
+      this.clients.push(this.newClient(id, address, record.userAgent, record.time));
     }
     return this.count(this.clients[id]!, record);
   }
@@ -76,11 +98,11 @@ export class ClientTable {
   private overflow(time: number): Client {
     let id = this.ids.get(OVERFLOW);
     if (id === undefined) {
-      const address: Address = { ip: OVERFLOW, requests: 0, clientErrors: 0, probes: 0, agents: new Set() };
+      const address = new Address(OVERFLOW);
       this.addresses.set(OVERFLOW, address);
       id = this.clients.length;
       this.ids.set(OVERFLOW, id);
-      this.clients.push(newClient(id, address, '', time));
+      this.clients.push(this.newClient(id, address, '', time));
     }
     return this.clients[id]!;
   }
@@ -94,12 +116,13 @@ export class ClientTable {
       if (isProbe) tally.probes++;
     }
     client.lastSeen = record.time;
-    client.gaps.add(record.time);
-    client.paths.add(pathOf(record.target));
+    client.behaviour?.gaps.add(record.time);
+    client.behaviour?.paths.add(pathOf(record.target));
     return client;
   }
-}
 
-function newClient(id: number, address: Address, userAgent: string, time: number): Client {
-  return { id, address, userAgent, requests: 0, clientErrors: 0, probes: 0, firstSeen: time, lastSeen: time, gaps: new GapStats(), paths: new DistinctEstimate() };
+  private newClient(id: number, address: Address, userAgent: string, time: number): Client {
+    const behaviour = this.trackBehaviour ? { gaps: new GapStats(), paths: new DistinctEstimate() } : undefined;
+    return { id, address, userAgent, requests: 0, clientErrors: 0, probes: 0, firstSeen: time, lastSeen: time, behaviour };
+  }
 }
