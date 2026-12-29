@@ -1,0 +1,22 @@
+name: Bug report
+description: Something gives a wrong result or fails
+body:
+  - type: markdown
+    attributes:
+      value: Remove addresses, keys and other private details from anything you paste.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations: { required: true }
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Command and a few log lines that show it
+      render: shell
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version, Node version and operating system
+    validations: { required: true }

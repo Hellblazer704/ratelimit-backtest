@@ -1,0 +1,21 @@
+name: Limiter mismatch
+description: A real limiter decides differently from this tool
+body:
+  - type: input
+    id: limiter
+    attributes:
+      label: Limiter and exact version
+      placeholder: nginx 1.28.0, or a library name and version
+    validations: { required: true }
+  - type: textarea
+    id: config
+    attributes:
+      label: Its configuration, and the matching --policy
+      render: text
+    validations: { required: true }
+  - type: textarea
+    id: times
+    attributes:
+      label: Request times in milliseconds, with the real decision for each
+      render: text
+    validations: { required: true }
