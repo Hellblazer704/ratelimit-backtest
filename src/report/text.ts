@@ -1,7 +1,7 @@
 import type { LaneResult, UnusualClient } from '../analyze/backtest.js';
 import type { Candidate } from '../analyze/search.js';
 import { formatDuration } from '../duration.js';
-import { agentCount, percent, type ReportDocument, type RunDocument, type SearchDocument } from './document.js';
+import { agentCount, counted, percent, type ReportDocument, type RunDocument, type SearchDocument } from './document.js';
 import type { ValidateDocument } from '../validate/command.js';
 import { printable } from './safe.js';
 
@@ -46,7 +46,7 @@ function header(doc: ReportDocument): string[] {
   const { traffic: t } = doc;
   if (t.requests === 0) return ['No requests found.'];
   const span = `${new Date(t.firstTime).toISOString()} to ${new Date(t.lastTime).toISOString()}`;
-  return [`${n(t.requests)} requests, ${span}`];
+  return [`${counted(t.requests, 'request')}, ${span}`];
 }
 
 function footer(doc: ReportDocument): string[] {
@@ -63,7 +63,7 @@ function runLines(doc: RunDocument): string[] {
   const p = doc.population;
   const out = [
     ...header(doc),
-    `${n(p.clients)} clients at ${n(p.addresses)} addresses; ${n(p.abusiveClients)} look abusive; ${n(p.maybeSharedAddresses)} addresses may be shared by several people`,
+    `${counted(p.clients, 'client')} at ${counted(p.addresses, 'address', 'addresses')}; ${counted(p.abusiveClients, 'looks', 'look')} abusive; ${counted(p.maybeSharedAddresses, 'address', 'addresses')} may be shared by several people`,
   ];
   const rows = doc.results.map((r) => [
     r.policy,
@@ -114,7 +114,7 @@ function unusualLines(clients: UnusualClient[]): string[] {
 }
 
 function searchLines(doc: SearchDocument): string[] {
-  const out = [...header(doc), `${n(doc.clients)} clients, ${n(doc.abusiveClients)} judged abusive`, ''];
+  const out = [...header(doc), `${counted(doc.clients, 'client')}, ${n(doc.abusiveClients)} judged abusive`, ''];
   const budget = `${(doc.method.maxNormalBlocked! * 100).toString()}% of normal clients`;
   if (doc.best) {
     out.push(`Suggested: ${doc.best.policy} by ${doc.best.key}`, `  Blocks the most abusive requests while touching at most ${budget}.`);

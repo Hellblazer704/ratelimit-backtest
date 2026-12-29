@@ -75,6 +75,9 @@ export function resultWarnings(result: BacktestResult): string[] {
 
 export const agentCount = (agents: number): string => (agents >= MAX_AGENTS ? `${MAX_AGENTS.toLocaleString('en-US')}+` : agents.toLocaleString('en-US'));
 
+/** "1 client", "2,000 clients". */
+export const counted = (count: number, one: string, many = `${one}s`): string => `${count.toLocaleString('en-US')} ${count === 1 ? one : many}`;
+
 export function percent(part: number, whole: number): string {
   if (part === 0) return '0%';
   if (part === whole) return '100%';

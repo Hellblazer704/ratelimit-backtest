@@ -1,5 +1,5 @@
 import type { GroupImpact, LaneResult, UnusualClient } from '../analyze/backtest.js';
-import { agentCount, percent, type ReportDocument, type RunDocument, type SearchDocument } from './document.js';
+import { agentCount, counted, percent, type ReportDocument, type RunDocument, type SearchDocument } from './document.js';
 import { escapeHtml, printable } from './safe.js';
 import { describeRetry, tradeoffRow } from './text.js';
 
@@ -12,7 +12,7 @@ const STYLE = `
 @media (prefers-color-scheme: dark) { :root { --warn: #fbbf24; --bad: #f87171; --bar: #60a5fa; } }
 body { font: 15px/1.5 system-ui, sans-serif; max-width: 1100px; margin: 2rem auto; padding: 0 1rem; }
 h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; margin-top: 2.2rem; overflow-wrap: anywhere; }
-.scroll { overflow-x: auto; }
+.scroll { overflow-x: auto; margin-bottom: 1.4rem; } td code { white-space: nowrap; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: .4rem .7rem .4rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { font-weight: 600; } td.ua { overflow-wrap: anywhere; min-width: 16rem; }
@@ -48,7 +48,7 @@ ${method(doc)}
 function summary(doc: ReportDocument): string {
   const t = doc.traffic;
   if (t.requests === 0) return '<p>No requests found.</p>';
-  return `<p>${n(t.requests)} requests from ${e(new Date(t.firstTime).toISOString())} to ${e(new Date(t.lastTime).toISOString())}, read from ${doc.files.map((f) => `<code>${e(f)}</code>`).join(', ')}.</p>`;
+  return `<p>${counted(t.requests, 'request')} from ${e(new Date(t.firstTime).toISOString())} to ${e(new Date(t.lastTime).toISOString())}, read from ${doc.files.map((f) => `<code>${e(f)}</code>`).join(', ')}.</p>`;
 }
 
 function runBody(doc: RunDocument): string {
@@ -62,7 +62,7 @@ function runBody(doc: RunDocument): string {
     share(r.abusive, 'requestsBlocked', 'requests', 'abusive-share'),
   ]);
   const ranged = doc.results.some((r) => r.timing);
-  return `<p>${n(p.clients)} clients at ${n(p.addresses)} addresses. ${n(p.abusiveClients)} look abusive. ${n(p.maybeSharedAddresses)} addresses may be shared by several people.</p>
+  return `<p>${counted(p.clients, 'client')} at ${counted(p.addresses, 'address', 'addresses')}. ${counted(p.abusiveClients, 'looks', 'look')} abusive. ${counted(p.maybeSharedAddresses, 'address', 'addresses')} may be shared by several people.</p>
 ${table(['Policy', 'Key', 'Blocked requests', 'Delayed', 'Normal clients blocked', 'Abusive requests blocked'], rows)}
 ${ranged ? '<p><small>The second figure under blocked requests is the range over other ways of placing requests within their timestamps.</small></p>' : ''}
 ${doc.results.map(lane).join('\n')}
@@ -85,7 +85,7 @@ function lane(r: LaneResult): string {
   const facts: string[] = [];
   if (r.delay) facts.push(`Delayed requests waited ${n(r.delay.meanMs)} ms on average and ${n(r.delay.maxMs)} ms at most.`);
   if (r.retries) facts.push(`Assuming blocked clients retry: ${n(r.retries.sent)} retries sent, ${n(r.retries.recovered)} requests got through, ${n(r.retries.gaveUp)} gave up.`);
-  if (r.timing) facts.push(`Depending on when requests really arrived within their timestamps, ${n(r.timing.normalClientsBlocked.low)} to ${n(r.timing.normalClientsBlocked.high)} normal clients are blocked.`);
+  if (r.timing) facts.push(`Depending on when requests really arrived within their timestamps, ${r.timing.normalClientsBlocked.low === r.timing.normalClientsBlocked.high ? '' : `${n(r.timing.normalClientsBlocked.low)} to `}${n(r.timing.normalClientsBlocked.high)} normal clients are blocked.`);
   const heading = `<h2><code>${e(r.policy)}</code> by ${e(r.key)}</h2>${facts.map((f) => `<p>${f}</p>`).join('')}`;
   if (r.blocked === 0) return `${heading}<p>Nobody blocked.</p>`;
   if (r.topClients.length === 0) return facts.length > 0 ? heading : '';
@@ -115,7 +115,7 @@ ${say(best.test ? 'On the traffic used to choose it' : 'On this log', best.train
     : `<h2>No suggestion</h2><p>${doc.abusiveClients === 0 ? 'No client was judged abusive. Supply labels to search.' : `No candidate blocked any abuse while touching at most ${budget}.`}</p>`;
   const rows = doc.candidates.filter((c) => c.bestTradeoff).map((c) => tradeoffRow(c).map((cell) => e(cell)));
   const config = doc.nginxConfig ? `<pre><code>${escapeHtml(doc.nginxConfig)}</code></pre>` : '';
-  return `<p>${n(doc.clients)} clients, ${n(doc.abusiveClients)} judged abusive. ${n(doc.candidates.length)} candidates tried.</p>
+  return `<p>${counted(doc.clients, 'client')}, ${n(doc.abusiveClients)} judged abusive. ${n(doc.candidates.length)} candidates tried.</p>
 ${verdict}
 ${config}
 ${rows.length > 0 ? `<h2>Best trade-offs</h2>${table(['Policy', 'Key', 'Normal clients blocked', 'Abusive requests blocked', 'Within budget'], rows)}` : ''}`;
