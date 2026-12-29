@@ -2,7 +2,7 @@ import type { Outcome } from '../limiters/types.js';
 
 /** What one policy did with one seed, compared with the real limiter. */
 export interface CaseResult {
-  target: 'nginx' | 'nginx, ordinary clock' | 'redis, server time' | 'redis, caller time' | '@upstash/ratelimit';
+  target: 'nginx' | 'nginx, ordinary clock' | 'redis, server time' | 'redis, caller time' | '@upstash/ratelimit' | 'nginx, exported configuration';
   algorithm: string;
   policy: string;
   seed: number;

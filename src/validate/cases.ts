@@ -16,6 +16,14 @@ export const NGINX_POLICIES = [
   'nginx:rate=100r/m,burst=10,delay=4',
 ];
 
+/** Policies and keys whose exported configuration is loaded into nginx. */
+export const EXPORTED = [
+  { policy: 'nginx:rate=10r/s,burst=20,nodelay', key: 'ip' },
+  { policy: 'nginx:rate=30r/m,burst=4,nodelay', key: 'net' },
+  { policy: 'nginx:rate=5r/s', key: 'ua+path' },
+  { policy: 'nginx:rate=5r/s,burst=12,delay=8', key: 'query:token' },
+];
+
 export const REDIS_POLICIES = [
   'fixed:limit=5,window=1s',
   'fixed:limit=100,window=1m',

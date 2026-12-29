@@ -7,7 +7,7 @@ export type NginxPolicy = Extract<Policy, { kind: 'nginx' }>;
  * dry-run mode when `dryRunDelays` is set: the accounting is the same code,
  * but the response isn't held back, which a stopped clock would do forever.
  */
-export function nginxConf(policies: readonly NginxPolicy[], options: { port: number; dir: string; dryRunDelays: boolean }): string {
+export function nginxConf(policies: readonly NginxPolicy[], options: { port: number; dir: string; dryRunDelays: boolean; extraHttp?: string }): string {
   const zones = policies.map((p, i) => `  limit_req_zone $arg_k zone=z${i}:10m rate=${p.rate}r/${p.per};`);
   const locations = policies.map((p, i) => {
     const burst = p.burst > 0 ? ` burst=${p.burst}` : '';
@@ -33,7 +33,7 @@ http {
   client_header_timeout 1000d;
   send_timeout 1000d;
 ${zones.join('\n')}
-  server {
+${options.extraHttp ?? ''}  server {
     listen ${options.port} backlog=4096;
     add_header X-Limit $limit_req_status always;
 ${locations.join('\n')}

@@ -4,10 +4,11 @@
  */
 import fs from 'node:fs';
 import type { Outcome, Verdict } from '../limiters/types.js';
-import { createLimiter, formatPolicy, type Policy } from '../policy.js';
-import { NGINX_POLICIES, REDIS_POLICIES, UPSTASH_POLICIES, parseAll, timing } from './cases.js';
+import { createLimiter, formatPolicy, parsePolicy, type Policy } from '../policy.js';
+import { nginxParts } from '../export.js';
+import { EXPORTED, NGINX_POLICIES, REDIS_POLICIES, UPSTASH_POLICIES, parseAll, timing } from './cases.js';
 import { LimitClient } from './http.js';
-import { nginxConf, type NginxPolicy } from './nginx-conf.js';
+import { canDelay, nginxConf, type NginxPolicy } from './nginx-conf.js';
 import { RedisClient } from './resp.js';
 import type { CaseResult } from './result.js';
 import { edgeTraffic, type Shot } from './traffic.js';
@@ -31,7 +32,22 @@ export function prepareExact(): void {
   const bytes = Buffer.alloc(8);
   bytes.writeBigInt64LE(BigInt(START));
   fs.writeFileSync(`${DIR}/clock`, bytes);
-  fs.writeFileSync(`${DIR}/nginx.conf`, nginxConf(nginxPolicies, { port: 8080, dir: DIR, dryRunDelays: true }));
+  fs.writeFileSync(`${DIR}/nginx.conf`, nginxConf(nginxPolicies, { port: 8080, dir: DIR, dryRunDelays: true, extraHttp: exportedServers() }));
+}
+
+/** One server for each exported snippet, used as printed apart from a zone name of its own. */
+function exportedServers(): string {
+  return EXPORTED.map(({ policy, key }, i) => {
+    const parsed = parsePolicy(policy) as NginxPolicy;
+    const parts = nginxParts(parsed, key);
+    const own = (text: string): string => text.replaceAll('backtested', `backtested${i}`);
+    const dryRun = canDelay(parsed) ? 'limit_req_dry_run on;' : '';
+    return `${own(parts.http)}server {
+  listen ${9000 + i};
+  add_header X-Limit $limit_req_status always;
+  location / { ${own(parts.location)} ${dryRun} empty_gif; }
+}\n`;
+  }).join('');
 }
 
 export async function runExact(seeds: number, count: number): Promise<{ results: CaseResult[]; redisVersion: string; notes: string[] }> {
@@ -45,6 +61,7 @@ export async function runExact(seeds: number, count: number): Promise<{ results:
   for (let seed = 1; seed <= seeds; seed++) {
     for (const part of [
       () => compareNginx(clock, start, seed, count),
+      () => compareExported(clock, start, seed, count),
       () => compareRedis(redis, clock, start, seed, count, 'server'),
       () => compareRedis(redis, clock, start, seed, count, 'caller'),
       ...(upstash ? [() => compareUpstash(upstash, redis, clock, start, seed, count)] : []),
@@ -124,6 +141,32 @@ async function compareNginx(clock: Clock, start: number, seed: number, count: nu
   for (const r of results) {
     const expected = r.outcomes.delay + r.outcomes.block;
     if (r.excess!.compared !== expected) throw new Error(`${r.policy}: nginx logged ${r.excess!.compared} excess values, expected ${expected}`);
+  }
+  return results;
+}
+
+/** Sends requests to the exported configuration and checks that nginx enforces the policy that was exported. */
+async function compareExported(clock: Clock, start: number, seed: number, count: number): Promise<CaseResult[]> {
+  const results: CaseResult[] = [];
+  for (const [i, { policy: text, key }] of EXPORTED.entries()) {
+    const policy = parsePolicy(text);
+    clock.set(start);
+    const client = await LimitClient.connect('nginx', 9000 + i);
+    // Every request here comes from one address, so a key made of the address has one value.
+    const single = key === 'ip' || key === 'net';
+    const shots = edgeTraffic({ seed: seed * 1000 + 300 + i, count, start, keys: single ? 1 : 40, ...timing(policy) });
+    const engine = createLimiter(policy);
+    const result = { ...newResult('nginx, exported configuration', policy, seed, shots.length), policy: `${text} by ${key}` };
+    for (const shot of shots) {
+      clock.set(shot.time);
+      const name = `${seed}-${shot.key}`;
+      const status = await client.get(`/?token=${name}`, name);
+      const real = NGINX_STATUS[status];
+      if (!real) throw new Error(`unexpected X-Limit "${status}"`);
+      record(result, shot, engine.decide(shot.key, shot.time).outcome, real);
+    }
+    client.close();
+    results.push(result);
   }
   return results;
 }

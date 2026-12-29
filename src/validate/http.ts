@@ -27,10 +27,10 @@ export class LimitClient {
     });
   }
 
-  get(path: string): Promise<string> {
+  get(path: string, userAgent = 'v'): Promise<string> {
     return new Promise((resolve, reject) => {
       this.pending = { resolve, reject };
-      this.socket.write(`GET ${path} HTTP/1.1\r\nHost: v\r\n\r\n`);
+      this.socket.write(`GET ${path} HTTP/1.1\r\nHost: v\r\nUser-Agent: ${userAgent}\r\n\r\n`);
     });
   }
 
