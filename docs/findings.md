@@ -106,7 +106,7 @@ sets before each request. With that, every one of 180,000 nginx decisions matche
 all 61,663 excess values it logged.
 
 **The ordinary clock.** Agreement under a controlled clock could hide a mistake in
-the control itself, so stock nginx was compared too. Between 0.04% and 0.79% of
+the control itself, so stock nginx was compared too. From under 0.05% to 0.79% of
 decisions differed in different runs, and what sets the figure for a given run wasn't pinned down. The cause: nginx decides on its monotonic clock and
 logs its wall clock, and the two can round to different milliseconds. To check that explanation,
 the test asks whether some shift of at most 1 ms per request makes the engine reproduce

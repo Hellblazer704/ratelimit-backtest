@@ -293,8 +293,8 @@ The traffic is generated to land on window edges and bursts, with seeds 1 to 3.
   the test, so both sides see each request at the same millisecond. It shows that the
   arithmetic is the same. It doesn't mean a backtest of your log is 100% right.
 - All 61,663 excess values that nginx logged there are equal to the engine's too.
-- **Ordinary clock** is stock nginx in real time. This figure moves between runs: in six runs of
-  10 to 25 seconds, 0.04% to 0.79% of decisions differed.
+- **Ordinary clock** is stock nginx in real time. This figure moves between runs: while
+  building this, from under 0.05% to 0.79% of decisions differed.
   [Why](docs/findings.md#3-matching-nginx-and-redis). The Redis scripts were not compared this way.
 - The Redis rows are this project's own scripts, run twice: with the server's time and
   with the caller's.
