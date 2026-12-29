@@ -18,8 +18,8 @@ someone else. It ends with questions worth being able to answer.
    timestamp are spread over that second.
 5. **Every limiter decides** (`src/sim/lane.ts`). Each policy and key pair is a *lane* with its own limiter
    and counts. All lanes see the same stream, so one pass compares them all.
-6. **Clients are judged at the end** (`src/analyze/`). Abuse is decided from a client's
-   whole history, after the replay, so it can't influence the limiters.
+6. **Clients are judged at the end** (`src/analyze/`), by your labels, or by an experimental
+   guess if you switch it on. That happens after the replay, so it can't influence the limiters.
 
 ## The limiters
 
@@ -55,9 +55,13 @@ made a decision-by-decision check possible.
 request. Preloading a library that replaces the clock functions leaves the server's code untouched and
 removes the doubt. The run on the ordinary clock then checks the method itself.
 
+**Don't guess who is abusive.** The first version judged every client by attack paths and error
+answers. A study on made-up clients showed it missing every scraper and accusing a harmless broken app every
+time, so the guess is now off by default and marked experimental. `search` needs labels, because
+its answer is only as good as the judgement behind it.
+
 **Don't define abuse by rate.** Calling fast clients abusive and then finding a limit that stops fast clients
-proves nothing. The rules use attack paths and error answers. The cost is that they can't
-see scrapers.
+proves nothing. Even the experimental guess ignores rate.
 
 **Keep a holdout.** `search --train-until` chooses a limit on earlier traffic and reports how it does on
 later traffic. A limit chosen and scored on the same traffic looks better than it is.

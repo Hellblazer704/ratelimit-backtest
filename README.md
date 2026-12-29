@@ -13,8 +13,8 @@ npm install -g github:Hellblazer704/ratelimit-backtest
 
 *From a real run over 213,205 requests in a [public log](https://doi.org/10.5281/zenodo.20001206)
 whose server sits behind a proxy, so nearly every request carries the same
-address. "Normal" means not judged abusive by the rules
-[described below](#who-is-abusive). [How to reproduce it](docs/findings.md#1-one-address-can-be-everyone).*
+address. "Normal" means every client the
+[dataset's labels](#who-is-abusive) don't call abusive. [How to reproduce it](docs/findings.md#1-one-address-can-be-everyone).*
 
 ## The problem
 
@@ -50,9 +50,9 @@ is checked against real nginx and real Redis, one decision at a time.
 - **Honest about coarse timestamps.** Most logs record whole seconds. The tool
   shows how far results move under other placements, and
   [docs/findings.md](docs/findings.md) measures what that uncertainty costs.
-- **No circular definition of abuse.** The limit search judges clients by what
-  they asked for and what the server answered, never by their request rate. Your
-  own labels come first.
+- **It doesn't pretend to know who is abusive.** You say so with labels. There is an
+  experimental guess, off by default, because it
+  [missed every scraper in testing](#who-is-abusive).
 - **One pass, bounded memory.** Logs are streamed and put in time order in a small
   buffer. Memory depends on the number of distinct clients, which is capped, and
   on active limiter keys, not on the size of the log.
@@ -133,10 +133,11 @@ ratelimit-backtest run \
   access.log.2.gz access.log.1 access.log
 ```
 
-Look for a limit that blocks at most 0.1% of normal clients:
+Look for a limit that stops the clients you labelled abusive while blocking at most 0.1% of the rest:
 
 ```sh
-ratelimit-backtest search --max-normal 0.1% --train-until 2026-01-20T00:00:00Z access.log
+ratelimit-backtest search --labels labels.txt --max-normal 0.1% \
+  --train-until 2026-01-20T00:00:00Z access.log
 ```
 
 ## Usage
@@ -144,7 +145,7 @@ ratelimit-backtest search --max-normal 0.1% --train-until 2026-01-20T00:00:00Z a
 | Command | What it does |
 | --- | --- |
 | `run` | Shows who each policy would have blocked |
-| `search` | Looks for the limit that stops most abuse while blocking few normal clients |
+| `search` | Looks for the limit that stops most abuse while blocking few normal clients. Needs labels |
 | `export` | Prints a policy as nginx configuration |
 | `validate` | Compares this tool's limiters with real nginx and Redis, using Docker |
 
@@ -189,15 +190,24 @@ newest line. Later ones are moved forward, counted and reported, never dropped.
 
 ### Who is abusive
 
-By default a client is judged abusive after 3 requests for known attack paths, or
-when at least half of 20 or more requests were answered 4xx. This is a heuristic.
-Give your own labels, one per line, with `--labels`; the first match wins:
+You decide, with a file of labels, one per line. The first match wins, and every
+client without a match counts as normal:
 
 ```text
 abusive ip 203.0.113.0/24
 normal ua Uptime-Kuma
 abusive ip 198.51.100.7 ua python-requests
 ```
+
+Pass it with `--labels`. Without labels, `run` just reports who would be blocked, and
+`search` stops and asks for them.
+
+`--experimental-judge` guesses instead, for clients without a label: 3 requests for known
+attack paths, or 4xx answers to at least half of 20 or more requests. **Don't trust it on its
+own.** On made-up clients whose nature was known, it caught every path scanner and password
+guesser, but it missed all 400 scrapers and accused a harmless broken app 100 times out
+of 100. It never looks at request rate, because judging a rate limit by a rate is circular.
+[The study](docs/findings.md#4-telling-abuse-from-use) has the details.
 
 An address with 5 or more user agents is marked "maybe shared". That is also a
 heuristic: a scanner that changes its user agent looks the same.
@@ -261,7 +271,7 @@ to allow or 0 to block; the arguments are listed at the top of each file.
 ## Testing
 
 ```sh
-npm test                             # 154 unit, property, fuzz and command-line tests
+npm test                             # 158 unit, property, fuzz and command-line tests
 ratelimit-backtest validate          # compares with real nginx and Redis
 ```
 
@@ -321,8 +331,8 @@ No controlled speed benchmark has been run yet.
   bucket, but a general model gets the edges wrong.
 - **Moving late lines over rejecting them.** A line too late to sort is moved
   forward in time. That can overstate a burst, so it is always reported.
-- **Heuristics you can read over a model.** The abuse rules are simple enough to
-  disagree with, and labels override them.
+- **Asking over guessing.** `search` refuses to run without labels, which is less
+  convenient. A guess that is wrong about who is abusive gives a confident, wrong limit.
 
 ## Known limitations
 

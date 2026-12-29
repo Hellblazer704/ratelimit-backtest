@@ -15,25 +15,29 @@ there is one limit shared by everybody:
 
 | Sliding counter, per minute | Normal clients blocked, by address | By address and user agent |
 | ---: | ---: | ---: |
-| 10 | 83.3% | 18.2% |
-| 20 | 57.3% | 15.9% |
-| 30 | 43.6% | 9.2% |
-| 60 | 9.2% | 0.66% |
-| 100 | 1.7% | 0% |
-| 200 | 0% | 0% |
+| 10 | 83.8% | 18.4% |
+| 20 | 57.9% | 15.9% |
+| 30 | 44.2% | 9.0% |
+| 60 | 9.6% | 0.72% |
+| 100 | 1.9% | 0.08% |
+| 200 | 0.08% | 0% |
 
-There are 1,211 normal clients. One "client" here is one address and user agent, so
-several people with the same browser count as one. "Normal" means not matched by
-the rules or labels. The labels are the dataset's own rules that name a user agent, plus
-its two uptime monitors marked normal.
+There are 1,250 normal clients. One "client" here is one address and user agent, so
+several people with the same browser count as one. "Normal" means not labelled abusive. The
+labels are the dataset's own rules that name a user agent, plus its two uptime
+monitors marked normal. They mark 6 clients, with 174 requests, as abusive.
 
 The tool now warns when one address with several user agents sends at least half of all
 requests.
 
-A second lesson: no limit stopped much. The best limit that blocked under 1% of
-normal clients, 60 a minute by address and user agent, stopped 10.3% of the
-abusive requests. Any limit low enough to catch many more also
-blocked a large share of the visitors, so here a rate limit is the wrong tool.
+**Who counts as abusive decides the answer.** With those labels, the search suggests
+`nginx:rate=5r/s,burst=20,nodelay` by address and user agent. It stops 55% of the abusive requests and
+touches 4 normal clients. An earlier version also guessed at abuse from errors and attack paths. On
+the same log it judged 45 clients abusive, and its best limit, 60 a minute, stopped 10% of
+their requests. The traffic was the same and so were the candidates. Only the judgement changed, which is one
+reason the guess is now off by default.
+
+One caution about the 55%: the limit was chosen and scored on the same log, and 174 requests are few.
 
 ```sh
 bash scripts/fetch-logs.sh
@@ -137,7 +141,7 @@ ones that have fully drained and sat idle for a minute. Whether a client that re
 ## 4. Telling abuse from use
 
 **Synthetic clients.** `studies/detection.ts` makes up clients whose nature is known, 505
-per seed over 20 seeds, and judges them with the default rules.
+per seed over 20 seeds, and judges them with the experimental rules (`--experimental-judge`).
 
 | Kind of client | Really abusive | Judged abusive |
 | --- | --- | ---: |
@@ -153,7 +157,7 @@ per seed over 20 seeds, and judges them with the default rules.
 
 The rules see what a client asks for and what the server answers. A scraper reads real pages and
 gets real answers, so they can't see it, at any speed. A broken app looks like a scanner.
-Both need labels. The all-or-nothing results come from clean, made-up behaviour; real clients
+So the rules are off by default, and `search` asks for labels. The all-or-nothing results come from clean, made-up behaviour; real clients
 will be messier.
 
 The review ranking (`--unusual`) puts abusive clients first more often: they were 12% of the clients

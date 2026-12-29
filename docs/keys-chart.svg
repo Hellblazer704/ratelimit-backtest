@@ -4,7 +4,7 @@
 <style>text { font: 13px system-ui, -apple-system, "Segoe UI", sans-serif; fill: #666; } .title { font-size: 17px; font-weight: 600; fill: #191919; } .strong { font-weight: 600; fill: #191919; }</style>
 <rect width="760" height="400" fill="#fff"/>
 <text x="16" y="30" class="title">Behind a proxy, a low limit by address blocks most visitors</text>
-<text x="16" y="52" >Share of 1,211 normal clients blocked at least once, sliding window counter</text>
+<text x="16" y="52" >Share of 1,250 normal clients blocked at least once, sliding window counter</text>
 <line x1="16" x2="34" y1="74" y2="74" stroke="#257de0" stroke-width="2"/><text x="40" y="78" >Counting by address</text>
 <line x1="196" x2="214" y1="74" y2="74" stroke="#f47230" stroke-width="2"/><text x="220" y="78" >Counting by address and user agent</text>
 <line x1="52" x2="730" y1="338" y2="338" stroke="#b5b5b5"/><text x="44" y="342" text-anchor="end">0%</text>
@@ -19,20 +19,20 @@
 <text x="560.2" y="358" text-anchor="middle">100</text>
 <text x="706" y="358" text-anchor="middle">200</text>
 <text x="391" y="380" text-anchor="middle">Limit, in requests per minute</text>
-<polyline points="76.0,143.0 221.8,203.9 307.0,236.0 452.8,316.4 560.2,333.9 706.0,338.0" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="76.0" cy="143.0" r="4" fill="#257de0" stroke="#fff" stroke-width="2"/>
-<circle cx="221.8" cy="203.9" r="4" fill="#257de0" stroke="#fff" stroke-width="2"/>
-<circle cx="307.0" cy="236.0" r="4" fill="#257de0" stroke="#fff" stroke-width="2"/>
-<circle cx="452.8" cy="316.4" r="4" fill="#257de0" stroke="#fff" stroke-width="2"/>
-<circle cx="560.2" cy="333.9" r="4" fill="#257de0" stroke="#fff" stroke-width="2"/>
-<circle cx="706.0" cy="338.0" r="4" fill="#257de0" stroke="#fff" stroke-width="2"/>
-<text x="86" y="135.0322047894302" class="strong">83%</text>
-<polyline points="76.0,295.5 221.8,300.7 307.0,316.6 452.8,336.5 560.2,338.0 706.0,338.0" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="76.0" cy="295.5" r="4" fill="#f47230" stroke="#fff" stroke-width="2"/>
+<polyline points="76.0,142.0 221.8,202.5 307.0,234.5 452.8,315.5 560.2,333.5 706.0,337.8" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="76.0" cy="142.0" r="4" fill="#257de0" stroke="#fff" stroke-width="2"/>
+<circle cx="221.8" cy="202.5" r="4" fill="#257de0" stroke="#fff" stroke-width="2"/>
+<circle cx="307.0" cy="234.5" r="4" fill="#257de0" stroke="#fff" stroke-width="2"/>
+<circle cx="452.8" cy="315.5" r="4" fill="#257de0" stroke="#fff" stroke-width="2"/>
+<circle cx="560.2" cy="333.5" r="4" fill="#257de0" stroke="#fff" stroke-width="2"/>
+<circle cx="706.0" cy="337.8" r="4" fill="#257de0" stroke="#fff" stroke-width="2"/>
+<text x="86" y="134.0016" class="strong">84%</text>
+<polyline points="76.0,294.9 221.8,300.7 307.0,316.8 452.8,336.3 560.2,337.8 706.0,338.0" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="76.0" cy="294.9" r="4" fill="#f47230" stroke="#fff" stroke-width="2"/>
 <circle cx="221.8" cy="300.7" r="4" fill="#f47230" stroke="#fff" stroke-width="2"/>
-<circle cx="307.0" cy="316.6" r="4" fill="#f47230" stroke="#fff" stroke-width="2"/>
-<circle cx="452.8" cy="336.5" r="4" fill="#f47230" stroke="#fff" stroke-width="2"/>
-<circle cx="560.2" cy="338.0" r="4" fill="#f47230" stroke="#fff" stroke-width="2"/>
+<circle cx="307.0" cy="316.8" r="4" fill="#f47230" stroke="#fff" stroke-width="2"/>
+<circle cx="452.8" cy="336.3" r="4" fill="#f47230" stroke="#fff" stroke-width="2"/>
+<circle cx="560.2" cy="337.8" r="4" fill="#f47230" stroke="#fff" stroke-width="2"/>
 <circle cx="706.0" cy="338.0" r="4" fill="#f47230" stroke="#fff" stroke-width="2"/>
-<text x="86" y="287.4896779521057" class="strong">18%</text>
+<text x="86" y="286.944" class="strong">18%</text>
 </svg>
