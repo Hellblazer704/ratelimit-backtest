@@ -1,0 +1,53 @@
+import type { LogRecord } from '../parse/record.js';
+import { newParseStats, readLogs, type ParseStats, type ReadOptions } from '../parse/reader.js';
+import { newOrderStats, Reorderer, type OrderStats } from '../stream/reorder.js';
+import type { KeySpec } from '../keys.js';
+import { ClientTable, type Client } from './clients.js';
+
+export interface ReplayOptions extends ReadOptions {
+  files: readonly string[];
+  /** Span of the reorder buffer, in milliseconds of log time. */
+  reorderMs: number;
+  /** What counts as one client in the results. */
+  client: KeySpec;
+}
+
+export interface TrafficSummary {
+  parse: ParseStats;
+  order: OrderStats;
+  requests: number;
+  /** Requests whose timestamp was coarser than a millisecond. */
+  coarse: number;
+  firstTime: number;
+  lastTime: number;
+}
+
+/** Records sharing one timestamp, in log order, with the client of each. */
+export type GroupHandler = (records: readonly LogRecord[], clients: readonly Client[]) => void;
+
+/** Reads the logs once, in time order, and hands over the records one timestamp at a time. */
+export async function replay(options: ReplayOptions, onGroup: GroupHandler): Promise<{ traffic: TrafficSummary; table: ClientTable }> {
+  const table = new ClientTable(options.client);
+  const traffic: TrafficSummary = { parse: newParseStats(), order: newOrderStats(), requests: 0, coarse: 0, firstTime: 0, lastTime: 0 };
+  let records: LogRecord[] = [];
+  let clients: Client[] = [];
+
+  const endGroup = (): void => {
+    if (records.length > 0) onGroup(records, clients);
+    records = [];
+    clients = [];
+  };
+  const reorderer = new Reorderer(options.reorderMs, traffic.order, (record) => {
+    const previous = records[0];
+    if (previous && (previous.time !== record.time || previous.precision !== record.precision)) endGroup();
+    if (traffic.requests++ === 0) traffic.firstTime = record.time;
+    traffic.lastTime = record.time;
+    if (record.precision > 1) traffic.coarse++;
+    records.push(record);
+    clients.push(table.observe(record));
+  });
+  for await (const batch of readLogs(options.files, options, traffic.parse)) for (const record of batch) reorderer.push(record);
+  reorderer.flush();
+  endGroup();
+  return { traffic, table };
+}
