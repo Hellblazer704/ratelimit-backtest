@@ -82,6 +82,28 @@ describe('common and combined logs', () => {
     expect(record('1.2.3.4 - - [10/Oct/2000:13:55:36 +0000] "-" 408 0 "-" "-"')).toMatchObject({ method: '', target: '' });
   });
 
+  it('takes the address, not the site name, from logs that start with a virtual host', () => {
+    const rest = '[10/Oct/2000:13:55:36 +0000] "GET / HTTP/1.1" 200 5 "-" "ua"';
+    const who = (prefix: string): { ip: string; user: string } => {
+      const { ip, user } = record(`${prefix} ${rest}`);
+      return { ip, user };
+    };
+    expect(who('shop.example.com:443 203.0.113.7 - -')).toEqual({ ip: '203.0.113.7', user: '' });
+    expect(who('shop.example.com:443 2001:db8::7 - ann lee')).toEqual({ ip: '2001:db8::7', user: 'ann lee' });
+    expect(who('shop.example.com 203.0.113.7 - ann')).toEqual({ ip: '203.0.113.7', user: 'ann' });
+    expect(who('10.0.0.5:443 203.0.113.7 - -')).toEqual({ ip: '203.0.113.7', user: '' });
+    expect(who('shop.example.com:443 client.example.net - -')).toEqual({ ip: 'client.example.net', user: '' });
+    expect(parse(`shop.example.com:443 - - - ${rest}`)).toEqual({ bad: 'missing client address' });
+  });
+
+  it('does not mistake other first fields for a virtual host', () => {
+    const rest = '[10/Oct/2000:13:55:36 +0000] "GET / HTTP/1.1" 200 5';
+    expect(record(`2001:db8::1 - - ${rest}`)).toMatchObject({ ip: '2001:db8::1', user: '' });
+    expect(record(`203.0.113.7:51234 - - ${rest}`)).toMatchObject({ ip: '203.0.113.7:51234', user: '' });
+    expect(record(`host.example - ann lee ${rest}`)).toMatchObject({ ip: 'host.example', user: 'ann lee' });
+    expect(record(`203.0.113.7, 10.0.0.1 - - ${rest}`)).toMatchObject({ ip: '203.0.113.7,' });
+  });
+
   it('says why a line was rejected', () => {
     expect(parse('hello')).toEqual({ bad: 'unrecognised format' });
     expect(parse('1.2.3.4 - - [32/Oct/2000:13:55:36 +0000] "GET / HTTP/1.1" 200 5')).toEqual({ bad: 'missing or invalid timestamp' });
