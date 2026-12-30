@@ -1,0 +1,2370 @@
+{
+ "tool": "ratelimit-backtest",
+ "schemaVersion": 1,
+ "command": "validate",
+ "settings": {
+  "seeds": 3,
+  "requests": 5000,
+  "seconds": 20,
+  "docker": [
+   "wsl",
+   "-d",
+   "Ubuntu",
+   "docker"
+  ],
+  "nginxImage": "nginx:1.28-alpine",
+  "redisImage": "redis:8-alpine",
+  "nodeImage": "node:24-alpine"
+ },
+ "environment": {
+  "nginx": "1.28.3",
+  "redis": "8.12.2",
+  "docker": "29.1.3",
+  "kernel": "6.18.33.2-microsoft-standard-WSL2",
+  "cpu": "Intel(R) Core(TM) Ultra 5 225H"
+ },
+ "startedAt": "2026-12-29T17:52:53.383Z",
+ "durationSeconds": 85,
+ "notes": [],
+ "summary": [
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policies": 12,
+   "decisions": 180000,
+   "meanDisagreement": 0,
+   "worstDisagreement": 0
+  },
+  {
+   "target": "nginx, exported configuration",
+   "algorithm": "nginx",
+   "policies": 4,
+   "decisions": 60000,
+   "meanDisagreement": 0,
+   "worstDisagreement": 0
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "fixed",
+   "policies": 4,
+   "decisions": 60000,
+   "meanDisagreement": 0,
+   "worstDisagreement": 0
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "sliding-counter",
+   "policies": 2,
+   "decisions": 30000,
+   "meanDisagreement": 0,
+   "worstDisagreement": 0
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "sliding-log",
+   "policies": 2,
+   "decisions": 30000,
+   "meanDisagreement": 0,
+   "worstDisagreement": 0
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "gcra",
+   "policies": 3,
+   "decisions": 45000,
+   "meanDisagreement": 0,
+   "worstDisagreement": 0
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "fixed",
+   "policies": 4,
+   "decisions": 60000,
+   "meanDisagreement": 0,
+   "worstDisagreement": 0
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "sliding-counter",
+   "policies": 2,
+   "decisions": 30000,
+   "meanDisagreement": 0,
+   "worstDisagreement": 0
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "sliding-log",
+   "policies": 2,
+   "decisions": 30000,
+   "meanDisagreement": 0,
+   "worstDisagreement": 0
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "gcra",
+   "policies": 3,
+   "decisions": 45000,
+   "meanDisagreement": 0,
+   "worstDisagreement": 0
+  },
+  {
+   "target": "@upstash/ratelimit",
+   "algorithm": "fixed",
+   "policies": 2,
+   "decisions": 30000,
+   "meanDisagreement": 0,
+   "worstDisagreement": 0
+  },
+  {
+   "target": "@upstash/ratelimit",
+   "algorithm": "sliding-counter",
+   "policies": 3,
+   "decisions": 45000,
+   "meanDisagreement": 0,
+   "worstDisagreement": 0
+  },
+  {
+   "target": "nginx, ordinary clock",
+   "algorithm": "nginx",
+   "policies": 6,
+   "decisions": 22437,
+   "meanDisagreement": 0.007066835951292327,
+   "worstDisagreement": 0.01796239124333427,
+   "worstPolicy": "nginx:rate=20r/s,burst=5,nodelay"
+  }
+ ],
+ "results": [
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=1r/s",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 2213,
+    "delay": 0,
+    "block": 2787
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 2787,
+    "equal": 2787
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=1r/s,burst=5,nodelay",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4646,
+    "delay": 0,
+    "block": 354
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 354,
+    "equal": 354
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=3r/s,burst=2,nodelay",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 3760,
+    "delay": 0,
+    "block": 1240
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 1240,
+    "equal": 1240
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=10r/s,burst=20,nodelay",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 5000,
+    "delay": 0,
+    "block": 0
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 0,
+    "equal": 0
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=10r/s,burst=20",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 1446,
+    "delay": 3554,
+    "block": 0
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 3554,
+    "equal": 3554
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=5r/s,burst=12,delay=8",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4891,
+    "delay": 96,
+    "block": 13
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 109,
+    "equal": 109
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=7r/s,burst=3,delay=1",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 2404,
+    "delay": 1668,
+    "block": 928
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 2596,
+    "equal": 2596
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=1000r/s,burst=2,nodelay",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 3643,
+    "delay": 0,
+    "block": 1357
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 1357,
+    "equal": 1357
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=1r/m",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 1918,
+    "delay": 0,
+    "block": 3082
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 3082,
+    "equal": 3082
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=1r/m,burst=3,nodelay",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4115,
+    "delay": 0,
+    "block": 885
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 885,
+    "equal": 885
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=7r/m,burst=2",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 1300,
+    "delay": 2477,
+    "block": 1223
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 3700,
+    "equal": 3700
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=100r/m,burst=10,delay=4",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4256,
+    "delay": 698,
+    "block": 46
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 744,
+    "equal": 744
+   }
+  },
+  {
+   "target": "nginx, exported configuration",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=10r/s,burst=20,nodelay by ip",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4932,
+    "delay": 0,
+    "block": 68
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "nginx, exported configuration",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=30r/m,burst=4,nodelay by net",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4040,
+    "delay": 0,
+    "block": 960
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "nginx, exported configuration",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=5r/s by ua+path",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 2255,
+    "delay": 0,
+    "block": 2745
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "nginx, exported configuration",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=5r/s,burst=12,delay=8 by query:token",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4867,
+    "delay": 118,
+    "block": 15
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "fixed",
+   "policy": "fixed:limit=5,window=1s",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4195,
+    "delay": 0,
+    "block": 805
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "fixed",
+   "policy": "fixed:limit=100,window=1m",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 5000,
+    "delay": 0,
+    "block": 0
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "fixed",
+   "policy": "fixed:limit=5,window=1s,align=first",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 3799,
+    "delay": 0,
+    "block": 1201
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "fixed",
+   "policy": "fixed:limit=20,window=10s,align=first",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4924,
+    "delay": 0,
+    "block": 76
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "sliding-counter",
+   "policy": "sliding-counter:limit=7,window=1s",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4218,
+    "delay": 0,
+    "block": 782
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "sliding-counter",
+   "policy": "sliding-counter:limit=20,window=10s,count=all",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4933,
+    "delay": 0,
+    "block": 67
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "sliding-log",
+   "policy": "sliding-log:limit=5,window=1s",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 3838,
+    "delay": 0,
+    "block": 1162
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "sliding-log",
+   "policy": "sliding-log:limit=20,window=10s,count=all",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4942,
+    "delay": 0,
+    "block": 58
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "gcra",
+   "policy": "gcra:limit=10,window=1s",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4924,
+    "delay": 0,
+    "block": 76
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "gcra",
+   "policy": "gcra:limit=7,window=1s,burst=3",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 3788,
+    "delay": 0,
+    "block": 1212
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "gcra",
+   "policy": "gcra:limit=100,window=1m,burst=20",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 5000,
+    "delay": 0,
+    "block": 0
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "fixed",
+   "policy": "fixed:limit=5,window=1s",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4195,
+    "delay": 0,
+    "block": 805
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "fixed",
+   "policy": "fixed:limit=100,window=1m",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 5000,
+    "delay": 0,
+    "block": 0
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "fixed",
+   "policy": "fixed:limit=5,window=1s,align=first",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 3799,
+    "delay": 0,
+    "block": 1201
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "fixed",
+   "policy": "fixed:limit=20,window=10s,align=first",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4924,
+    "delay": 0,
+    "block": 76
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "sliding-counter",
+   "policy": "sliding-counter:limit=7,window=1s",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4218,
+    "delay": 0,
+    "block": 782
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "sliding-counter",
+   "policy": "sliding-counter:limit=20,window=10s,count=all",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4933,
+    "delay": 0,
+    "block": 67
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "sliding-log",
+   "policy": "sliding-log:limit=5,window=1s",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 3838,
+    "delay": 0,
+    "block": 1162
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "sliding-log",
+   "policy": "sliding-log:limit=20,window=10s,count=all",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4942,
+    "delay": 0,
+    "block": 58
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "gcra",
+   "policy": "gcra:limit=10,window=1s",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4924,
+    "delay": 0,
+    "block": 76
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "gcra",
+   "policy": "gcra:limit=7,window=1s,burst=3",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 3788,
+    "delay": 0,
+    "block": 1212
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "gcra",
+   "policy": "gcra:limit=100,window=1m,burst=20",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 5000,
+    "delay": 0,
+    "block": 0
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "@upstash/ratelimit",
+   "algorithm": "fixed",
+   "policy": "fixed:limit=5,window=1s",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4222,
+    "delay": 0,
+    "block": 778
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "@upstash/ratelimit",
+   "algorithm": "fixed",
+   "policy": "fixed:limit=20,window=10s",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4984,
+    "delay": 0,
+    "block": 16
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "@upstash/ratelimit",
+   "algorithm": "sliding-counter",
+   "policy": "sliding-counter:limit=7,window=1s,weighting=upstash",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4354,
+    "delay": 0,
+    "block": 646
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "@upstash/ratelimit",
+   "algorithm": "sliding-counter",
+   "policy": "sliding-counter:limit=20,window=10s,weighting=upstash",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4952,
+    "delay": 0,
+    "block": 48
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "@upstash/ratelimit",
+   "algorithm": "sliding-counter",
+   "policy": "sliding-counter:limit=100,window=1m,weighting=upstash",
+   "seed": 1,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 5000,
+    "delay": 0,
+    "block": 0
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=1r/s",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 2252,
+    "delay": 0,
+    "block": 2748
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 2748,
+    "equal": 2748
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=1r/s,burst=5,nodelay",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4547,
+    "delay": 0,
+    "block": 453
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 453,
+    "equal": 453
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=3r/s,burst=2,nodelay",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 3821,
+    "delay": 0,
+    "block": 1179
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 1179,
+    "equal": 1179
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=10r/s,burst=20,nodelay",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4997,
+    "delay": 0,
+    "block": 3
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 3,
+    "equal": 3
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=10r/s,burst=20",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 1420,
+    "delay": 3580,
+    "block": 0
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 3580,
+    "equal": 3580
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=5r/s,burst=12,delay=8",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4718,
+    "delay": 236,
+    "block": 46
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 282,
+    "equal": 282
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=7r/s,burst=3,delay=1",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 2503,
+    "delay": 1625,
+    "block": 872
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 2497,
+    "equal": 2497
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=1000r/s,burst=2,nodelay",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 3533,
+    "delay": 0,
+    "block": 1467
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 1467,
+    "equal": 1467
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=1r/m",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 1940,
+    "delay": 0,
+    "block": 3060
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 3060,
+    "equal": 3060
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=1r/m,burst=3,nodelay",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4108,
+    "delay": 0,
+    "block": 892
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 892,
+    "equal": 892
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=7r/m,burst=2",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 1242,
+    "delay": 2399,
+    "block": 1359
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 3758,
+    "equal": 3758
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=100r/m,burst=10,delay=4",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4291,
+    "delay": 657,
+    "block": 52
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 709,
+    "equal": 709
+   }
+  },
+  {
+   "target": "nginx, exported configuration",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=10r/s,burst=20,nodelay by ip",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4856,
+    "delay": 0,
+    "block": 144
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "nginx, exported configuration",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=30r/m,burst=4,nodelay by net",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 3947,
+    "delay": 0,
+    "block": 1053
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "nginx, exported configuration",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=5r/s by ua+path",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 2168,
+    "delay": 0,
+    "block": 2832
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "nginx, exported configuration",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=5r/s,burst=12,delay=8 by query:token",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4842,
+    "delay": 148,
+    "block": 10
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "fixed",
+   "policy": "fixed:limit=5,window=1s",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4262,
+    "delay": 0,
+    "block": 738
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "fixed",
+   "policy": "fixed:limit=100,window=1m",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 5000,
+    "delay": 0,
+    "block": 0
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "fixed",
+   "policy": "fixed:limit=5,window=1s,align=first",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 3984,
+    "delay": 0,
+    "block": 1016
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "fixed",
+   "policy": "fixed:limit=20,window=10s,align=first",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4939,
+    "delay": 0,
+    "block": 61
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "sliding-counter",
+   "policy": "sliding-counter:limit=7,window=1s",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4310,
+    "delay": 0,
+    "block": 690
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "sliding-counter",
+   "policy": "sliding-counter:limit=20,window=10s,count=all",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4959,
+    "delay": 0,
+    "block": 41
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "sliding-log",
+   "policy": "sliding-log:limit=5,window=1s",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 3772,
+    "delay": 0,
+    "block": 1228
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "sliding-log",
+   "policy": "sliding-log:limit=20,window=10s,count=all",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4944,
+    "delay": 0,
+    "block": 56
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "gcra",
+   "policy": "gcra:limit=10,window=1s",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4943,
+    "delay": 0,
+    "block": 57
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "gcra",
+   "policy": "gcra:limit=7,window=1s,burst=3",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 3750,
+    "delay": 0,
+    "block": 1250
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "gcra",
+   "policy": "gcra:limit=100,window=1m,burst=20",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4998,
+    "delay": 0,
+    "block": 2
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "fixed",
+   "policy": "fixed:limit=5,window=1s",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4262,
+    "delay": 0,
+    "block": 738
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "fixed",
+   "policy": "fixed:limit=100,window=1m",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 5000,
+    "delay": 0,
+    "block": 0
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "fixed",
+   "policy": "fixed:limit=5,window=1s,align=first",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 3984,
+    "delay": 0,
+    "block": 1016
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "fixed",
+   "policy": "fixed:limit=20,window=10s,align=first",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4939,
+    "delay": 0,
+    "block": 61
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "sliding-counter",
+   "policy": "sliding-counter:limit=7,window=1s",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4310,
+    "delay": 0,
+    "block": 690
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "sliding-counter",
+   "policy": "sliding-counter:limit=20,window=10s,count=all",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4959,
+    "delay": 0,
+    "block": 41
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "sliding-log",
+   "policy": "sliding-log:limit=5,window=1s",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 3772,
+    "delay": 0,
+    "block": 1228
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "sliding-log",
+   "policy": "sliding-log:limit=20,window=10s,count=all",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4944,
+    "delay": 0,
+    "block": 56
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "gcra",
+   "policy": "gcra:limit=10,window=1s",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4943,
+    "delay": 0,
+    "block": 57
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "gcra",
+   "policy": "gcra:limit=7,window=1s,burst=3",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 3750,
+    "delay": 0,
+    "block": 1250
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "gcra",
+   "policy": "gcra:limit=100,window=1m,burst=20",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4998,
+    "delay": 0,
+    "block": 2
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "@upstash/ratelimit",
+   "algorithm": "fixed",
+   "policy": "fixed:limit=5,window=1s",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4202,
+    "delay": 0,
+    "block": 798
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "@upstash/ratelimit",
+   "algorithm": "fixed",
+   "policy": "fixed:limit=20,window=10s",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4971,
+    "delay": 0,
+    "block": 29
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "@upstash/ratelimit",
+   "algorithm": "sliding-counter",
+   "policy": "sliding-counter:limit=7,window=1s,weighting=upstash",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4426,
+    "delay": 0,
+    "block": 574
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "@upstash/ratelimit",
+   "algorithm": "sliding-counter",
+   "policy": "sliding-counter:limit=20,window=10s,weighting=upstash",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4949,
+    "delay": 0,
+    "block": 51
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "@upstash/ratelimit",
+   "algorithm": "sliding-counter",
+   "policy": "sliding-counter:limit=100,window=1m,weighting=upstash",
+   "seed": 2,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 5000,
+    "delay": 0,
+    "block": 0
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=1r/s",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 2259,
+    "delay": 0,
+    "block": 2741
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 2741,
+    "equal": 2741
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=1r/s,burst=5,nodelay",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4658,
+    "delay": 0,
+    "block": 342
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 342,
+    "equal": 342
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=3r/s,burst=2,nodelay",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 3820,
+    "delay": 0,
+    "block": 1180
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 1180,
+    "equal": 1180
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=10r/s,burst=20,nodelay",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 5000,
+    "delay": 0,
+    "block": 0
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 0,
+    "equal": 0
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=10r/s,burst=20",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 1377,
+    "delay": 3623,
+    "block": 0
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 3623,
+    "equal": 3623
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=5r/s,burst=12,delay=8",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4859,
+    "delay": 124,
+    "block": 17
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 141,
+    "equal": 141
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=7r/s,burst=3,delay=1",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 2542,
+    "delay": 1612,
+    "block": 846
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 2458,
+    "equal": 2458
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=1000r/s,burst=2,nodelay",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 3463,
+    "delay": 0,
+    "block": 1537
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 1537,
+    "equal": 1537
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=1r/m",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 1868,
+    "delay": 0,
+    "block": 3132
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 3132,
+    "equal": 3132
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=1r/m,burst=3,nodelay",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4147,
+    "delay": 0,
+    "block": 853
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 853,
+    "equal": 853
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=7r/m,burst=2",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 1241,
+    "delay": 2508,
+    "block": 1251
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 3759,
+    "equal": 3759
+   }
+  },
+  {
+   "target": "nginx",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=100r/m,burst=10,delay=4",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4139,
+    "delay": 807,
+    "block": 54
+   },
+   "mismatches": 0,
+   "examples": [],
+   "excess": {
+    "compared": 861,
+    "equal": 861
+   }
+  },
+  {
+   "target": "nginx, exported configuration",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=10r/s,burst=20,nodelay by ip",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4897,
+    "delay": 0,
+    "block": 103
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "nginx, exported configuration",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=30r/m,burst=4,nodelay by net",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 3978,
+    "delay": 0,
+    "block": 1022
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "nginx, exported configuration",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=5r/s by ua+path",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 2230,
+    "delay": 0,
+    "block": 2770
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "nginx, exported configuration",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=5r/s,burst=12,delay=8 by query:token",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4886,
+    "delay": 100,
+    "block": 14
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "fixed",
+   "policy": "fixed:limit=5,window=1s",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4145,
+    "delay": 0,
+    "block": 855
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "fixed",
+   "policy": "fixed:limit=100,window=1m",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 5000,
+    "delay": 0,
+    "block": 0
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "fixed",
+   "policy": "fixed:limit=5,window=1s,align=first",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 3793,
+    "delay": 0,
+    "block": 1207
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "fixed",
+   "policy": "fixed:limit=20,window=10s,align=first",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4953,
+    "delay": 0,
+    "block": 47
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "sliding-counter",
+   "policy": "sliding-counter:limit=7,window=1s",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4294,
+    "delay": 0,
+    "block": 706
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "sliding-counter",
+   "policy": "sliding-counter:limit=20,window=10s,count=all",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4927,
+    "delay": 0,
+    "block": 73
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "sliding-log",
+   "policy": "sliding-log:limit=5,window=1s",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 3836,
+    "delay": 0,
+    "block": 1164
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "sliding-log",
+   "policy": "sliding-log:limit=20,window=10s,count=all",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4949,
+    "delay": 0,
+    "block": 51
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "gcra",
+   "policy": "gcra:limit=10,window=1s",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4912,
+    "delay": 0,
+    "block": 88
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "gcra",
+   "policy": "gcra:limit=7,window=1s,burst=3",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 3798,
+    "delay": 0,
+    "block": 1202
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, server time",
+   "algorithm": "gcra",
+   "policy": "gcra:limit=100,window=1m,burst=20",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 5000,
+    "delay": 0,
+    "block": 0
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "fixed",
+   "policy": "fixed:limit=5,window=1s",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4145,
+    "delay": 0,
+    "block": 855
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "fixed",
+   "policy": "fixed:limit=100,window=1m",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 5000,
+    "delay": 0,
+    "block": 0
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "fixed",
+   "policy": "fixed:limit=5,window=1s,align=first",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 3793,
+    "delay": 0,
+    "block": 1207
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "fixed",
+   "policy": "fixed:limit=20,window=10s,align=first",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4953,
+    "delay": 0,
+    "block": 47
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "sliding-counter",
+   "policy": "sliding-counter:limit=7,window=1s",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4294,
+    "delay": 0,
+    "block": 706
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "sliding-counter",
+   "policy": "sliding-counter:limit=20,window=10s,count=all",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4927,
+    "delay": 0,
+    "block": 73
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "sliding-log",
+   "policy": "sliding-log:limit=5,window=1s",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 3836,
+    "delay": 0,
+    "block": 1164
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "sliding-log",
+   "policy": "sliding-log:limit=20,window=10s,count=all",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4949,
+    "delay": 0,
+    "block": 51
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "gcra",
+   "policy": "gcra:limit=10,window=1s",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4912,
+    "delay": 0,
+    "block": 88
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "gcra",
+   "policy": "gcra:limit=7,window=1s,burst=3",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 3798,
+    "delay": 0,
+    "block": 1202
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "redis, caller time",
+   "algorithm": "gcra",
+   "policy": "gcra:limit=100,window=1m,burst=20",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 5000,
+    "delay": 0,
+    "block": 0
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "@upstash/ratelimit",
+   "algorithm": "fixed",
+   "policy": "fixed:limit=5,window=1s",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4180,
+    "delay": 0,
+    "block": 820
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "@upstash/ratelimit",
+   "algorithm": "fixed",
+   "policy": "fixed:limit=20,window=10s",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4969,
+    "delay": 0,
+    "block": 31
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "@upstash/ratelimit",
+   "algorithm": "sliding-counter",
+   "policy": "sliding-counter:limit=7,window=1s,weighting=upstash",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4371,
+    "delay": 0,
+    "block": 629
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "@upstash/ratelimit",
+   "algorithm": "sliding-counter",
+   "policy": "sliding-counter:limit=20,window=10s,weighting=upstash",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 4977,
+    "delay": 0,
+    "block": 23
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "@upstash/ratelimit",
+   "algorithm": "sliding-counter",
+   "policy": "sliding-counter:limit=100,window=1m,weighting=upstash",
+   "seed": 3,
+   "requests": 5000,
+   "outcomes": {
+    "allow": 5000,
+    "delay": 0,
+    "block": 0
+   },
+   "mismatches": 0,
+   "examples": []
+  },
+  {
+   "target": "nginx, ordinary clock",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=10r/s,burst=20,nodelay",
+   "seed": 1,
+   "requests": 3178,
+   "outcomes": {
+    "allow": 1084,
+    "delay": 0,
+    "block": 2094
+   },
+   "mismatches": 6,
+   "excess": {
+    "compared": 2094,
+    "equal": 1265
+   },
+   "unexplained": 0,
+   "examples": [
+    {
+     "key": "k0",
+     "time": 1798566841567,
+     "engine": "allow",
+     "real": "block"
+    },
+    {
+     "key": "k0",
+     "time": 1798566841717,
+     "engine": "block",
+     "real": "allow"
+    },
+    {
+     "key": "k3",
+     "time": 1798566852195,
+     "engine": "block",
+     "real": "allow"
+    },
+    {
+     "key": "k3",
+     "time": 1798566852217,
+     "engine": "allow",
+     "real": "block"
+    },
+    {
+     "key": "k4",
+     "time": 1798566854702,
+     "engine": "allow",
+     "real": "block"
+    }
+   ]
+  },
+  {
+   "target": "nginx, ordinary clock",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=20r/s,burst=5,nodelay",
+   "seed": 1,
+   "requests": 3563,
+   "outcomes": {
+    "allow": 1958,
+    "delay": 0,
+    "block": 1605
+   },
+   "mismatches": 64,
+   "excess": {
+    "compared": 1605,
+    "equal": 839
+   },
+   "unexplained": 0,
+   "examples": [
+    {
+     "key": "k1",
+     "time": 1798566836376,
+     "engine": "block",
+     "real": "allow"
+    },
+    {
+     "key": "k1",
+     "time": 1798566836387,
+     "engine": "allow",
+     "real": "block"
+    },
+    {
+     "key": "k1",
+     "time": 1798566836526,
+     "engine": "block",
+     "real": "allow"
+    },
+    {
+     "key": "k1",
+     "time": 1798566836597,
+     "engine": "allow",
+     "real": "block"
+    },
+    {
+     "key": "k1",
+     "time": 1798566837026,
+     "engine": "block",
+     "real": "allow"
+    }
+   ]
+  },
+  {
+   "target": "nginx, ordinary clock",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=50r/s",
+   "seed": 1,
+   "requests": 6118,
+   "outcomes": {
+    "allow": 2577,
+    "delay": 0,
+    "block": 3541
+   },
+   "mismatches": 68,
+   "excess": {
+    "compared": 3541,
+    "equal": 2467
+   },
+   "unexplained": 0,
+   "examples": [
+    {
+     "key": "k0",
+     "time": 1798566836941,
+     "engine": "allow",
+     "real": "block"
+    },
+    {
+     "key": "k0",
+     "time": 1798566836951,
+     "engine": "block",
+     "real": "allow"
+    },
+    {
+     "key": "k2",
+     "time": 1798566836965,
+     "engine": "allow",
+     "real": "block"
+    },
+    {
+     "key": "k1",
+     "time": 1798566837108,
+     "engine": "block",
+     "real": "allow"
+    },
+    {
+     "key": "k1",
+     "time": 1798566837703,
+     "engine": "block",
+     "real": "allow"
+    }
+   ]
+  },
+  {
+   "target": "nginx, ordinary clock",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=300r/m,burst=3,nodelay",
+   "seed": 1,
+   "requests": 699,
+   "outcomes": {
+    "allow": 445,
+    "delay": 0,
+    "block": 254
+   },
+   "mismatches": 2,
+   "excess": {
+    "compared": 254,
+    "equal": 170
+   },
+   "unexplained": 0,
+   "examples": [
+    {
+     "key": "k0",
+     "time": 1798566838146,
+     "engine": "block",
+     "real": "allow"
+    },
+    {
+     "key": "k0",
+     "time": 1798566838190,
+     "engine": "allow",
+     "real": "block"
+    }
+   ]
+  },
+  {
+   "target": "nginx, ordinary clock",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=20r/s,burst=10",
+   "seed": 1,
+   "requests": 4426,
+   "outcomes": {
+    "allow": 18,
+    "delay": 1994,
+    "block": 2414
+   },
+   "mismatches": 30,
+   "excess": {
+    "compared": 4408,
+    "equal": 2377
+   },
+   "unexplained": 0,
+   "examples": [
+    {
+     "key": "k3",
+     "time": 1798566837573,
+     "engine": "block",
+     "real": "delay"
+    },
+    {
+     "key": "k3",
+     "time": 1798566837584,
+     "engine": "delay",
+     "real": "block"
+    },
+    {
+     "key": "k0",
+     "time": 1798566838395,
+     "engine": "block",
+     "real": "delay"
+    },
+    {
+     "key": "k0",
+     "time": 1798566838400,
+     "engine": "delay",
+     "real": "block"
+    },
+    {
+     "key": "k3",
+     "time": 1798566840873,
+     "engine": "block",
+     "real": "delay"
+    }
+   ]
+  },
+  {
+   "target": "nginx, ordinary clock",
+   "algorithm": "nginx",
+   "policy": "nginx:rate=20r/s,burst=12,delay=6",
+   "seed": 1,
+   "requests": 4453,
+   "outcomes": {
+    "allow": 154,
+    "delay": 1883,
+    "block": 2416
+   },
+   "mismatches": 8,
+   "excess": {
+    "compared": 4299,
+    "equal": 3239
+   },
+   "unexplained": 0,
+   "examples": [
+    {
+     "key": "k3",
+     "time": 1798566839918,
+     "engine": "block",
+     "real": "delay"
+    },
+    {
+     "key": "k3",
+     "time": 1798566839992,
+     "engine": "delay",
+     "real": "block"
+    },
+    {
+     "key": "k0",
+     "time": 1798566845831,
+     "engine": "delay",
+     "real": "block"
+    },
+    {
+     "key": "k0",
+     "time": 1798566845867,
+     "engine": "block",
+     "real": "delay"
+    },
+    {
+     "key": "k2",
+     "time": 1798566849063,
+     "engine": "delay",
+     "real": "block"
+    }
+   ]
+  }
+ ]
+}
