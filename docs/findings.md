@@ -92,8 +92,31 @@ The traffic is synthetic: 200 clients for one hour each.
   second becomes one clean window and *fewer* requests are blocked. The truth fell
   outside the span of the three placements in 3 of 27 combinations.
 
-This doesn't cover another uncertainty: nginx writes its log line when a request ends, so
-slow requests are logged late.
+### Slow responses
+
+nginx applies the limit when a request arrives but writes its log line when the request ends, so slow
+requests are logged late. A review of this project pointed out that this can cost more than rounding
+does. `studies/slow-responses.py` measures it: stock nginx 1.24.0 runs each limit in dry-run mode and
+records which requests it would have blocked, while generated browsers, pollers and scrapers
+fetch files that take up to 2 seconds. One run of 50 seconds, on Linux with 4 virtual CPUs (Xeon, 2.1 GHz):
+
+| Policy, by address | Requests | nginx | Combined log | JSON, end time | JSON, start time |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `nginx:rate=5r/s,burst=10,nodelay` | 20,326 | 43.2% | 39.7% | 40.3% | 43.2% |
+| `nginx:rate=2r/s,burst=20,nodelay` | 20,267 | 35.7% | 35.1% | 35.2% | 35.7% |
+| `nginx:rate=60r/m,burst=30` | 20,296 | 42.9% | 42.6% | 42.7% | 42.9% |
+
+- 22% to 23% of requests took 0.1 seconds or more.
+- Milliseconds alone barely help. What matters is the start time, which needs the duration as well.
+- With start times, the count of blocked requests was right for all 196 addresses under each policy. From the
+  combined log it was wrong for 55 to 152 of them.
+- The timing range that the tool prints covers rounding only, so the truth can lie well outside it here.
+
+The README has [a log format](../README.md#log-formats) that records what is needed.
+
+```sh
+python3 studies/slow-responses.py
+```
 
 ```sh
 node dist/studies/timestamps.js docs/data/timestamps.json

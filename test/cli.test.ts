@@ -74,6 +74,35 @@ describe('command line', () => {
     expect(cli([...args, log]).out).not.toContain('One address sent');
   });
 
+  it('blocks nobody in a virtual host log whose clients are all slow', () => {
+    // 600 clients at one request a second in all: taking the site for the client would block most of them.
+    const line = (i: number): string => {
+      const at = `10/Oct/2026:13:${String(Math.floor(i / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')} +0000`;
+      return `shop.example.com:443 10.0.${i >> 8}.${i & 255} - - [${at}] "GET / HTTP/1.1" 200 5 "-" "ua"`;
+    };
+    const log = writeTemp('vhost.log', Array.from({ length: 600 }, (_, i) => line(i)));
+    const doc = JSON.parse(cli(['run', '--policy', 'fixed:limit=20,window=1m', '--json', '-', log]).out) as RunDocument;
+    expect(doc).toMatchObject({ population: { addresses: 600 }, results: [{ requests: 600, blocked: 0 }] });
+  });
+
+  it('reads the log format that the README recommends', () => {
+    const readme = fs.readFileSync('README.md', 'utf8');
+    const format = /log_format backtest escape=json\s+'([^;]+)';/.exec(readme)![1]!.replace(/'\s+'/g, '');
+    const values: Record<string, string> = {
+      msec: '1700000001.500', request_time: '1.250', remote_addr: '203.0.113.7', request_method: 'GET', request_uri: '/a?b=1', status: '200', http_user_agent: 'ua',
+    };
+    const log = writeTemp('recommended.log', [format.replace(/\$([a-z_]+)/g, (_, name: string) => values[name]!)]);
+    const doc = JSON.parse(cli(['run', '--policy', 'fixed:limit=1,window=1m', '--duration', 'request_time:s', '--json', '-', log]).out) as RunDocument;
+    expect(doc.traffic).toMatchObject({ requests: 1, coarse: 0, firstTime: 1_700_000_000_250, parse: { bad: {} } });
+  });
+
+  it('says so when the log already holds 429 answers', () => {
+    const limited = writeTemp('limited.log', Array.from({ length: 4 }, (_, i) => jsonLine(T0 + i, '10.0.0.1', { status: i === 0 ? 429 : 200 })));
+    const args = ['run', '--policy', 'fixed:limit=5,window=1m'];
+    expect(cli([...args, limited]).out).toContain('25.0% of requests were already answered with 429');
+    expect(cli([...args, log]).out).not.toContain('already answered with 429');
+  });
+
   it('does not claim that nobody was blocked when the list is switched off', () => {
     const args = ['run', '--policy', 'fixed:limit=2,window=1m', '--top', '0', '--html', tempPath('top.html'), log];
     expect(cli(args).out).not.toContain('Nobody blocked');
