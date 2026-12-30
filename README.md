@@ -6,7 +6,7 @@ This command-line tool replays your past access logs against a proposed rate
 limit and lists the clients it would have turned away.
 
 ```sh
-npm install -g github:Hellblazer704/ratelimit-backtest
+npm install -g https://github.com/Hellblazer704/ratelimit-backtest/releases/download/v0.1.0/ratelimit-backtest-0.1.0.tgz
 ```
 
 ![Share of normal clients blocked at each limit, by address and by address and user agent](docs/keys-chart.svg)
@@ -89,7 +89,7 @@ so one pass over the log compares them all.
 | `src/validate/` | Comparison with real nginx and Redis |
 | `redis/` | Redis Lua scripts that decide the same way as the engines |
 | `docker/` | Test images and the controlled clock |
-| `studies/` | The timestamp and detection studies, and the chart |
+| `studies/` | The timestamp, slow-response and detection studies, and the chart |
 
 ## Stack
 
@@ -99,11 +99,11 @@ Vitest and fast-check. The comparison uses Docker, nginx, Redis,
 
 ## Install
 
-You need Node 22 or later. This isn't on the npm registry; npm installs it straight
-from GitHub and builds it:
+You need Node 22 or later. This isn't on the npm registry; npm installs the package
+attached to the [release](https://github.com/Hellblazer704/ratelimit-backtest/releases):
 
 ```sh
-npm install -g github:Hellblazer704/ratelimit-backtest
+npm install -g https://github.com/Hellblazer704/ratelimit-backtest/releases/download/v0.1.0/ratelimit-backtest-0.1.0.tgz
 ```
 
 Or work from a copy:
@@ -179,10 +179,30 @@ log one.
 
 ### Log formats
 
-Common and combined logs from nginx and Apache work as they are. For JSON lines,
+Common and combined logs from nginx and Apache work as they are, including Apache's
+`vhost_combined`, which starts with the site's name. For JSON lines,
 usual field names are found automatically, and `--fields time=ts,ip=client.addr`
-sets others. nginx writes its log line when a request *ends*; if you log the
-duration too, `--duration request_time:s` recovers the start.
+sets others.
+
+**For the best results, log milliseconds and durations.** Combined logs round the time to
+a second, and nginx writes the line when a request *ends*, although it applied the limit when the
+request arrived. This format records both, so the tool can work out the start:
+
+```nginx
+# in the http block
+log_format backtest escape=json
+  '{"msec":"$msec","request_time":"$request_time","remote_addr":"$remote_addr",'
+  '"request_method":"$request_method","request_uri":"$request_uri",'
+  '"status":"$status","http_user_agent":"$http_user_agent"}';
+access_log /var/log/nginx/backtest.log backtest;
+```
+
+```sh
+ratelimit-backtest run --duration request_time:s \
+  --policy 'nginx:rate=10r/s,burst=20,nodelay' /var/log/nginx/backtest.log
+```
+
+`access_log` lines at one level replace those inherited from above, so repeat your existing one beside it.
 
 Lines that can't be read are skipped, counted by reason and reported. Lines out of
 order are put back in order if they are within `--reorder` (60 seconds) of the
@@ -271,7 +291,7 @@ to allow or 0 to block; the arguments are listed at the top of each file.
 ## Testing
 
 ```sh
-npm test                             # 158 unit, property, fuzz and command-line tests
+npm test                             # 163 unit, property, fuzz and command-line tests
 ratelimit-backtest validate          # compares with real nginx and Redis
 ```
 
@@ -320,6 +340,10 @@ Which requests were blocked was less reliable: 4% of decisions were wrong on ave
 at worst. Windows made of whole seconds that start on the second are unaffected.
 [The study](docs/findings.md#2-one-second-timestamps) has the details.
 
+Slow responses cost more. With about a fifth of responses taking 0.1 to 2 seconds, a combined log
+gave 39.7% blocked where nginx itself counted 43.2%, the worst of three limits. A log with milliseconds and durations gave the
+right count for every address. [How that was measured](docs/findings.md#slow-responses).
+
 ### Speed
 
 No controlled speed benchmark has been run yet.
@@ -339,10 +363,15 @@ No controlled speed benchmark has been run yet.
 - A log shows what clients did without the limit. Real clients may slow down,
   retry or leave.
 - Many logs record a request when it ends, to the second. The share blocked usually
-  holds up, but which exact requests are blocked often doesn't. The timing range hints
-  at this; it isn't a guarantee.
+  holds up when responses are fast, but which exact requests are blocked often doesn't. The timing
+  range covers rounding only, not slow responses, and it isn't a guarantee.
+  [Log milliseconds and durations](#log-formats) to avoid both.
 - The default client, an address and user agent together, merges people with the same
   browser behind one address and splits one person with two browsers.
+- A policy applies to every request in the log. To test a limit meant for some paths, filter
+  the log first, for example `grep ' /api/' access.log | ratelimit-backtest run ... -`.
+- If a limit was already active, the log shows traffic shaped by it. The tool says so when it
+  finds 429 answers, but nginx answers 503 unless told otherwise, and those aren't flagged.
 - With 1,000,000 clients tracked, any more are counted together (`--max-clients`).
 - An exported `net` key covers the /24 of IPv4 addresses only, not the /64 of IPv6.
 - If your server is behind a proxy and logs the proxy's address, a limit by

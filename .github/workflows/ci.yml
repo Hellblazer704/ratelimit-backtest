@@ -27,6 +27,24 @@ jobs:
       - run: npm run lint
       - run: npm test
 
+  install:
+    name: Install the package and run it
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm pack --pack-destination "$RUNNER_TEMP"
+      - run: npm install -g "$RUNNER_TEMP"/ratelimit-backtest-*.tgz
+      - name: Run it outside the repository
+        working-directory: ${{ runner.temp }}
+        run: |
+          echo '203.0.113.7 - - [10/Oct/2026:13:55:36 +0000] "GET / HTTP/1.1" 200 5 "-" "ua"' > access.log
+          ratelimit-backtest run --policy 'nginx:rate=10r/s,burst=20,nodelay' access.log
+
   verify:
     name: Compare with real nginx and Redis
     runs-on: ubuntu-latest
