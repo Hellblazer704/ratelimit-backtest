@@ -134,12 +134,36 @@ all 61,663 excess values it logged.
 
 **The ordinary clock.** Agreement under a controlled clock could hide a mistake in
 the control itself, so stock nginx was compared too. From under 0.05% to 0.79% of
-decisions differed in different runs, and what sets the figure for a given run wasn't pinned down. The cause: nginx decides on its monotonic clock and
-logs its wall clock, and the two can round to different milliseconds. To check that explanation,
-the test asks whether some shift of at most 1 ms per request makes the engine reproduce
-everything nginx logged, excess values included. In the published run it always did. An earlier run left one request unexplained, because
-the test had put two requests from the same millisecond in the order they were sent, not the
-order nginx logged them.
+decisions differed in different runs. The cause: nginx reads two clocks one after the other. It logs the
+wall clock and decides by the monotonic clock, and it cuts each to whole milliseconds. The
+clocks don't tick over at the same instant, so for some requests they give different milliseconds.
+
+How many depends on how far apart the two clocks are *within* a millisecond, which is fixed by chance when the
+machine starts. Forcing that distance on nginx 1.24.0, 10 seconds and about 11,260 requests
+each, gives this (a one-off experiment with a small preloaded library, not part of this repository):
+
+| Distance within the millisecond | Decisions that differ |
+| ---: | ---: |
+| 0.02 ms | 0.03% |
+| 0.25 ms | 0.53% |
+| 0.50 ms | 0.91% |
+| 0.90 ms | 0.31% |
+
+That covers the range seen between runs.
+
+To check the explanation, `validate` asks whether some shift of at most 1 ms per request makes the engine
+reproduce everything nginx logged, excess values included. In the published run it always did.
+Now and then a run left a request or two unexplained, and once that failed CI. There were two causes:
+
+- **The order of requests in one millisecond.** nginx's logs don't give it directly. The test guessed that
+  a rejected request came after an allowed one, which is wrong when the monotonic clock ticks between them.
+  It now works the order out from nginx's two logs together.
+- **Pauses.** If the system pauses nginx between reading the two clocks, it decides by a later time than it
+  logs. Pausing it on purpose reproduced the failure. `validate` now looks for such a pause when 1 ms isn't enough,
+  reports how many it needed, and still fails if they exceed 0.5% of a policy's requests. An engine with a rate of 21
+  instead of 20 a second, or a burst of 6 instead of 5, does fail.
+
+The published run was made before these two changes to the check.
 
 One run failed this check. The laptop had slept and woke 24 seconds before that part began, and the
 system's time service logged "Forward time jump detected!" in the middle of it. 0.57% of decisions differed
