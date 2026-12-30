@@ -222,3 +222,19 @@ The parser read the log in chunks, yet memory grew with the file. V8 represents 
 piece cut from a string as a reference into the original, so remembering one client's address kept
 its 256 KB chunk alive. On a 15 MB test log with 179 clients, 15.6 MB stayed in memory. Splitting on bytes
 and decoding each line by itself cut that to 0.4 MB. `test/memory.test.ts` guards it.
+
+## 6. Ten million lines
+
+The [README](../README.md#speed) has the table, and [data/speed.json](data/speed.json) the full result.
+The log is synthetic: 100 requests a second from 200,000 clients, a few busy and most rare. Real logs with
+longer lines or more clients will be slower. `search` wasn't timed at this size.
+
+**Peak memory was misleading.** With the same clients, it rose from 510 MB for 3 million lines to 688 MB for
+10 million, as if memory grew with the log after all. Measuring the heap after a forced collection showed that
+it didn't: 137 MB after 1 million requests, 146 MB after 2 million and 146 MB after 9 million. Node lets garbage pile up when
+memory is free. With the heap capped at 260 MB, the peak was 284 MB for 3 million lines and 283 MB for 10 million.
+
+```sh
+node dist/studies/generate.js 10000000 200000 out/10m.log
+node dist/studies/bench.js out/10m.log 3 out/speed.json 3
+```

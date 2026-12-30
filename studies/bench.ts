@@ -22,7 +22,7 @@ const CASES = [
   { name: 'one policy, no timing range', args: ['run', '--policy', NGINX, '--trials', '0'] },
   { name: 'one policy, default timing range', args: ['run', '--policy', NGINX] },
   { name: 'five policies, two keys, no timing range', args: ['run', '--policy', NGINX, ...['fixed', 'sliding-counter', 'sliding-log', 'gcra'].flatMap((p) => ['--policy', `${p}:limit=100,window=1m`]), '--key', 'ip', '--key', 'ip+ua', '--trials', '0'] },
-  { name: 'search, 45 candidates', args: ['search'] },
+  { name: 'search, 45 candidates', args: ['search', '--experimental-judge'] },
 ];
 
 const results = CASES.slice(0, cases ? Number(cases) : undefined).map(({ name, args }) => {

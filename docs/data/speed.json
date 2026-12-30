@@ -1,0 +1,72 @@
+{
+ "log": {
+  "bytes": 2013781729
+ },
+ "runs": 3,
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "memoryGb": 16,
+  "os": "Linux 6.18.44-fc-v5796",
+  "node": "v22.24.0"
+ },
+ "results": [
+  {
+   "name": "one policy, no timing range",
+   "args": [
+    "run",
+    "--policy",
+    "nginx:rate=10r/s,burst=20,nodelay",
+    "--trials",
+    "0"
+   ],
+   "requests": 10000000,
+   "medianSeconds": 58.797830794999996,
+   "minSeconds": 58.367531434,
+   "maxSeconds": 59.28823000800001,
+   "linesPerSecond": 170074,
+   "peakMb": 688.359375
+  },
+  {
+   "name": "one policy, default timing range",
+   "args": [
+    "run",
+    "--policy",
+    "nginx:rate=10r/s,burst=20,nodelay"
+   ],
+   "requests": 10000000,
+   "medianSeconds": 87.87848946300004,
+   "minSeconds": 87.56562196900003,
+   "maxSeconds": 89.26206744300003,
+   "linesPerSecond": 113793,
+   "peakMb": 731.12890625
+  },
+  {
+   "name": "five policies, two keys, no timing range",
+   "args": [
+    "run",
+    "--policy",
+    "nginx:rate=10r/s,burst=20,nodelay",
+    "--policy",
+    "fixed:limit=100,window=1m",
+    "--policy",
+    "sliding-counter:limit=100,window=1m",
+    "--policy",
+    "sliding-log:limit=100,window=1m",
+    "--policy",
+    "gcra:limit=100,window=1m",
+    "--key",
+    "ip",
+    "--key",
+    "ip+ua",
+    "--trials",
+    "0"
+   ],
+   "requests": 10000000,
+   "medianSeconds": 134.12324068400008,
+   "minSeconds": 129.33745288400002,
+   "maxSeconds": 141.00597575600003,
+   "linesPerSecond": 74558,
+   "peakMb": 790.47265625
+  }
+ ]
+}

@@ -346,7 +346,19 @@ right count for every address. [How that was measured](docs/findings.md#slow-res
 
 ### Speed
 
-No controlled speed benchmark has been run yet.
+A made-up combined log of 10,000,000 lines (2.0 GB, 200,000 clients), on a cloud machine with 4 virtual
+CPUs (Xeon, 2.1 GHz), 16 GB of memory, Linux 6.18 and Node 22.24. Three runs each, one after another:
+
+| What was run | Median (range) | Lines a second | Peak memory |
+| --- | ---: | ---: | ---: |
+| One nginx policy, no timing range | 58.8 s (58.4 to 59.3) | 170,000 | 688 MB |
+| One nginx policy, default timing range | 87.9 s (87.6 to 89.3) | 114,000 | 731 MB |
+| Five policies by two keys, no timing range | 134.1 s (129.3 to 141.0) | 75,000 | 790 MB |
+
+Most of the peak is garbage that Node hadn't cleared yet. The data in use stayed near 146 MB from the
+2 millionth request to the last, and with Node's heap capped at 260 MB the first case peaked at 283 MB.
+If memory is short, set `NODE_OPTIONS=--max-old-space-size=260`, or more if you have more clients.
+[How this was measured](docs/findings.md#6-ten-million-lines).
 
 ## Trade-offs
 
