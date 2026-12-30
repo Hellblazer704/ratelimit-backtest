@@ -68,6 +68,11 @@ export function trafficWarnings(t: TrafficSummary): string[] {
       `${percent(t.coarse, t.requests)} of requests have timestamps coarser than a millisecond, so their exact order of arrival within a second is a guess. The timing range shows how much the results move under other guesses; the truth can still fall outside it.`,
     );
   }
+  if (t.answered429 > 0) {
+    warnings.push(
+      `${percent(t.answered429, t.requests)} of requests were already answered with 429 (Too Many Requests), so a limit was probably active when this was logged. Clients may have slowed down or retried because of it, and this traffic isn't what they would send without a limit.`,
+    );
+  }
   const top = t.busiestAddress;
   if (top.agents >= PROXY_AGENTS && top.requests >= t.requests / 2) {
     warnings.push(

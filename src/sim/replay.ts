@@ -22,6 +22,8 @@ export interface TrafficSummary {
   requests: number;
   /** Requests whose timestamp was coarser than a millisecond. */
   coarse: number;
+  /** Requests that were already answered with 429 Too Many Requests. */
+  answered429: number;
   firstTime: number;
   lastTime: number;
   /** Requests from clients beyond the cap. */
@@ -36,7 +38,7 @@ export type GroupHandler = (records: readonly LogRecord[], clients: readonly Cli
 /** Reads the logs once, in time order, and hands over the records one timestamp at a time. */
 export async function replay(options: ReplayOptions, onGroup: GroupHandler): Promise<{ traffic: TrafficSummary; table: ClientTable }> {
   const table = new ClientTable(options.client, options.maxClients, options.trackBehaviour);
-  const traffic: TrafficSummary = { parse: newParseStats(), order: newOrderStats(), requests: 0, coarse: 0, firstTime: 0, lastTime: 0, overflowRequests: 0, busiestAddress: { requests: 0, agents: 0 } };
+  const traffic: TrafficSummary = { parse: newParseStats(), order: newOrderStats(), requests: 0, coarse: 0, answered429: 0, firstTime: 0, lastTime: 0, overflowRequests: 0, busiestAddress: { requests: 0, agents: 0 } };
   let records: LogRecord[] = [];
   let clients: Client[] = [];
 
@@ -51,6 +53,7 @@ export async function replay(options: ReplayOptions, onGroup: GroupHandler): Pro
     if (traffic.requests++ === 0) traffic.firstTime = record.time;
     traffic.lastTime = record.time;
     if (record.precision > 1) traffic.coarse++;
+    if (record.status === 429) traffic.answered429++;
     records.push(record);
     clients.push(table.observe(record));
   });
