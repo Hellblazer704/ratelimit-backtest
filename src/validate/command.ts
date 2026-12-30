@@ -77,9 +77,12 @@ export async function validate(options: ValidateOptions, log: (line: string) => 
   };
 }
 
-/** True when every controlled-clock decision matches and 1 ms explains the rest. */
+/** Pauses explain a stray request on a busy machine. If they are needed often, the engine is wrong. */
+const MOST_PAUSED = 0.005;
+
+/** True when every controlled-clock decision matches and nginx's clocks explain the rest. */
 export function passed(doc: ValidateDocument): boolean {
-  return doc.results.every((r) => (r.unexplained === undefined ? r.mismatches === 0 && r.excess?.compared === r.excess?.equal : r.unexplained === 0 && r.requests > 0));
+  return doc.results.every((r) => (r.unexplained === undefined ? r.mismatches === 0 && r.excess?.compared === r.excess?.equal : r.unexplained === 0 && r.requests > 0 && (r.paused ?? 0) <= MOST_PAUSED * r.requests));
 }
 
 type Service = 'nginx' | 'redis' | 'stock-nginx';

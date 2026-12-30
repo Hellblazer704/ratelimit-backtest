@@ -12,7 +12,9 @@ export interface CaseResult {
   mismatches: number;
   /** nginx: logged excess values compared, and how many were equal. */
   excess?: { compared: number; equal: number };
-  /** Ordinary clock only: requests that a clock difference of 1 ms can't explain. */
+  /** Ordinary clock only: requests that nginx decided by a clock 2 to 50 ms later than the one it logged. */
+  paused?: number;
+  /** Ordinary clock only: requests that neither rounding nor such a pause explains. */
   unexplained?: number;
   examples: { key: string; time: number; engine: string; real: string }[];
 }

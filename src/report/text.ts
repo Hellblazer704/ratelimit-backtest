@@ -31,7 +31,8 @@ export function renderValidation(doc: ValidateDocument): string {
   ];
   if (ordinary.length > 0) {
     const left = ordinary.reduce((sum, r) => sum + r.unexplained!, 0);
-    lines.push(`On the ordinary clock, ${n(left)} requests can't be explained by nginx's two clocks being 1 ms apart.${left > 0 ? ' If the system clock was corrected during the run, for example after sleep, run it again.' : ''}`);
+    const paused = ordinary.reduce((sum, r) => sum + (r.paused ?? 0), 0);
+    lines.push(`On the ordinary clock, ${n(paused)} requests need nginx to have paused between reading its two clocks, and ${n(left)} can't be explained by its clocks at all.${left > 0 ? ' If the system clock was corrected during the run, for example after sleep, run it again.' : ''}`);
   }
   lines.push(
     ...doc.notes,

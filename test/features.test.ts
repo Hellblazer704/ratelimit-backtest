@@ -126,6 +126,8 @@ describe('validation results', () => {
     expect(verdict(result({ excess: { compared: 5, equal: 4 } }))).toBe(false);
     expect(verdict(result({ mismatches: 3, unexplained: 0 }))).toBe(true);
     expect(verdict(result({ mismatches: 3, unexplained: 1 }))).toBe(false);
+    expect(verdict(result({ requests: 1000, unexplained: 0, paused: 5 }))).toBe(true);
+    expect(verdict(result({ requests: 1000, unexplained: 0, paused: 6 }))).toBe(false);
   });
 });
 
